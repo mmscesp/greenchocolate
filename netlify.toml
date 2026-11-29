@@ -7,6 +7,8 @@ NEXT_TELEMETRY_DISABLED = "1"
 # Exclude these keys from secret-value matching to avoid false-positive build failures.
 SECRETS_SCAN_OMIT_KEYS = "BREVO_SENDER_NAME,RESEND_SENDER_NAME"
 
+# Canonical host: every apex / plain-http variant goes to https://www.socialclubsmaps.com
+# in ONE 301 hop (path preserved). proxy.ts repeats this as a fallback.
 [[redirects]]
 from = "https://socialclubsmaps.com/*"
 to = "https://www.socialclubsmaps.com/:splat"
@@ -15,6 +17,12 @@ force = true
 
 [[redirects]]
 from = "http://socialclubsmaps.com/*"
+to = "https://www.socialclubsmaps.com/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "http://www.socialclubsmaps.com/*"
 to = "https://www.socialclubsmaps.com/:splat"
 status = 301
 force = true

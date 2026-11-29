@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import ClubProfileContent from './ClubProfileContent';
-import UnverifiedClubProfileContent from './UnverifiedClubProfileContent';
+import UnverifiedClubProfileContent, { type PublicListingDetails } from './UnverifiedClubProfileContent';
 import { getClubBySlug, getClubs } from '@/app/actions/clubs';
 import { getClubDetailsWithAccess } from '@/app/actions/gated-content';
 import { JsonLd } from '@/components/JsonLd';
@@ -9,14 +9,21 @@ import { Club } from '@/lib/types';
 import { getDictionary } from '@/lib/dictionary';
 import { type Locale } from '@/lib/i18n-config';
 import { getClubImageGallery } from '@/lib/image-fallbacks';
-import { buildClubMediaItems, getClubPrimaryMediaImage } from '@/lib/club-media';
-import { toAbsoluteHttpUrl } from '@/lib/url';
+import { buildClubMediaItems, clubPhotosToMediaItems, getClubPrimaryMediaImage, type ClubImageMediaItem } from '@/lib/club-media';
+import { getClubProfileExtras, getNearbyClubs, type ClubProfileExtras } from '@/lib/directory/directory-data';
+import { buildFaqPageJsonLd, formatLanguageName, sanitizeFaq } from '@/lib/directory/scm-score';
+import { createDirectoryTranslator, formatCheckedDate } from '@/lib/directory/translate';
+import { getNearestBarcelonaLandmarks } from '@/lib/geo/barcelona-landmarks';
 import { toSchemaImageUrl } from '@/lib/structured-data';
-import { buildLanguageAlternates, buildNoIndexFollowMetadata, isLocale, toAbsoluteUrl } from '@/lib/seo';
+import { buildNoIndexFollowMetadata, buildRestrictedLanguageAlternates, isLocale, toAbsoluteUrl } from '@/lib/seo';
+import { BARCELONA_RANKED_PAGE_PATH, INDEXED_CLUB_LOCALES, isClubPageIndexable } from '@/lib/seo/club-indexing';
+import { buildClubSeoDescription, buildClubSeoTitle, getLocalizedClubContent } from '@/lib/seo/club-metadata';
+import { getClubSeoPhotoCount } from '@/lib/seo/club-photo-count';
+import { buildClubBreadcrumbJsonLd, buildClubLocalBusinessJsonLd } from '@/lib/seo/club-structured-data';
 import {
+  getClubStatusLabel,
   getProfileLocationLabel,
-  getSafeClubSeoMetadata,
-  getSafeStructuredDataForClub,
+  sanitizePublicClubCopy,
   sanitizePublicLocationText,
 } from '@/lib/public-club-safety';
 
@@ -72,20 +79,44 @@ export async function generateMetadata({ params }: ClubPageProps): Promise<Metad
   const primaryImage = getClubPrimaryMediaImage(mediaItems);
   const absolutePrimaryImage = toSchemaImageUrl(primaryImage) ?? toAbsoluteUrl('/images/SCM_Logo_OG.png');
   const safeNeighborhood = sanitizePublicLocationText(clubDetail.neighborhood);
-  const seoMetadata = getSafeClubSeoMetadata({
+  const fallbackLocation = safeNeighborhood ?? sanitizePublicLocationText(clubDetail.cityName) ?? 'Barcelona';
+  const photoCount = getClubSeoPhotoCount({
+    slug: clubDetail.slug,
     name: clubDetail.name,
-    metaTitle: clubDetail.metaTitle,
-    metaDescription: clubDetail.metaDescription,
-    shortDescription: clubDetail.shortDescription,
-    isVerified: clubDetail.isVerified,
-    verificationStatus: clubDetail.verificationStatus,
-    neighborhood: safeNeighborhood,
-    cityName: clubDetail.cityName,
+    clubPhotoCount: clubDetail.photoCount,
   });
+  const title = buildClubSeoTitle(lang, {
+    name: clubDetail.name,
+    cityName: clubDetail.cityName,
+    photoCount,
+  });
+  const description = sanitizePublicClubCopy(
+    buildClubSeoDescription(lang, {
+      name: clubDetail.name,
+      cityName: clubDetail.cityName,
+      neighborhood: safeNeighborhood,
+      metaDescription: clubDetail.metaDescription,
+      localizedContent: clubDetail.localizedContent,
+      googleRating: clubDetail.googleRatingSnapshot,
+      googleReviewCount: clubDetail.googleReviewCountSnapshot,
+    }),
+    fallbackLocation
+  );
+  const canonical = toAbsoluteUrl(`/${lang}/clubs/${clubDetail.slug}`);
+  const indexable = isClubPageIndexable(
+    {
+      isActive: true, // getClubBySlug only returns active, non-INACTIVE clubs
+      isVerified: clubDetail.isVerified,
+      verificationStatus: clubDetail.verificationStatus,
+      seoIndexable: clubDetail.seoIndexable,
+    },
+    lang
+  );
 
   return {
-    title: seoMetadata.title,
-    description: seoMetadata.description,
+    // Absolute: the CTR template is already length-budgeted (<= 60 chars) without the site suffix.
+    title: { absolute: title },
+    description,
     keywords: [
       `${clubDetail.name} cannabis social club`,
       `${clubDetail.cityName} cannabis club`,
@@ -94,25 +125,26 @@ export async function generateMetadata({ params }: ClubPageProps): Promise<Metad
       ...(safeNeighborhood ? [`${safeNeighborhood} cannabis social club`] : []),
     ],
     openGraph: {
-      title: `${clubDetail.name} | SocialClubsMaps`,
-      description: seoMetadata.description,
-      url: toAbsoluteUrl(`/${lang}/clubs/${clubDetail.slug}`),
+      title,
+      description,
+      url: canonical,
       images: [absolutePrimaryImage],
       type: 'website',
       siteName: 'SocialClubsMaps',
       locale: lang === 'es' ? 'es_ES' : lang === 'en' ? 'en_US' : lang === 'fr' ? 'fr_FR' : 'de_DE',
     },
     alternates: {
-      canonical: toAbsoluteUrl(`/${lang}/clubs/${clubDetail.slug}`),
-      languages: buildLanguageAlternates(`/clubs/${clubDetail.slug}`),
+      canonical,
+      // Club pages are only indexed in en/es: hreflang lists en, es + x-default (en).
+      languages: buildRestrictedLanguageAlternates(`/clubs/${clubDetail.slug}`, INDEXED_CLUB_LOCALES),
     },
     twitter: {
       card: 'summary_large_image',
-      title: seoMetadata.title,
-      description: seoMetadata.description,
+      title,
+      description,
       images: [absolutePrimaryImage],
     },
-    ...(clubDetail.isVerified ? {} : buildNoIndexFollowMetadata()),
+    ...(indexable ? {} : buildNoIndexFollowMetadata()),
   };
 }
 
@@ -127,10 +159,14 @@ export default async function ClubPage({ params }: ClubPageProps) {
   }
 
   const clubImages = getClubImageGallery(clubDetail.images, clubDetail.citySlug);
+  // Public listings get the richer directory profile (ClubPhoto gallery, SCM Score, facts, map).
+  // Verified profiles (e.g. Club 311) keep their existing data path untouched.
+  const extras = clubDetail.isVerified ? null : await getClubProfileExtras(clubDetail.id);
   const mediaItems = buildClubMediaItems({
     slug: clubDetail.slug,
     name: clubDetail.name,
     images: clubImages,
+    photos: extras?.photos,
     citySlug: clubDetail.citySlug,
     neighborhood: clubDetail.neighborhood,
     district: clubDetail.district,
@@ -181,62 +217,178 @@ export default async function ClubPage({ params }: ClubPageProps) {
     updatedAt: new Date(),
   };
 
-  const jsonLd = getSafeStructuredDataForClub({
+  const clubUrl = toAbsoluteUrl(`/${lang}/clubs/${club.slug}`);
+  const isPublicListing = !(club.isVerified || clubDetail.verificationStatus === 'SCM_VERIFIED' || clubDetail.verificationStatus === 'FEATURED');
+  // Only expose in JSON-LD what is public: verified clubs gate street address / phone behind access;
+  // public listings are built from public (Google Business) data.
+  const canExposeContactDetails = hasFullAccess || isPublicListing;
+  const jsonLd = buildClubLocalBusinessJsonLd({
     name: club.name,
-    slug: club.slug,
+    url: clubUrl,
     description: club.description,
-    shortDescription: club.shortDescription,
-    isVerified: club.isVerified,
-    verificationStatus: club.verificationStatus,
-    neighborhood: club.neighborhood,
+    shortDescription: clubDetail.shortDescription,
     cityName: clubDetail.cityName,
-    image: absolutePrimaryImage,
-    url: toAbsoluteUrl(`/${lang}/clubs/${club.slug}`),
-    website: club.isVerified && club.website ? toAbsoluteHttpUrl(club.website) : undefined,
-    priceRange: club.priceRange,
+    neighborhood: club.neighborhood,
+    streetAddress: canExposeContactDetails ? clubDetail.addressDisplay : null,
+    geo: clubDetail.mapPoint ? { lat: clubDetail.mapPoint.lat, lng: clubDetail.mapPoint.lng } : null,
+    telephone: canExposeContactDetails ? clubDetail.phoneNumber : null,
+    website: clubDetail.website,
+    socialMedia: clubDetail.socialMedia,
+    images: [
+      absolutePrimaryImage,
+      ...mediaItems
+        .filter((item) => item.kind === 'image')
+        .slice(0, 6)
+        .map((item) => toSchemaImageUrl(item.src)),
+    ],
+    statusLabel: getClubStatusLabel(club),
   });
 
-  const breadcrumbJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: t('nav.home'),
-        item: toAbsoluteUrl(`/${lang}`),
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: t('clubs.title'),
-        item: toAbsoluteUrl(`/${lang}/spain/barcelona/clubs`),
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: clubDetail.cityName,
-        item: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}`),
-      },
-      {
-        '@type': 'ListItem',
-        position: 4,
-        name: club.name,
-        item: toAbsoluteUrl(`/${lang}/clubs/${club.slug}`),
-      },
-    ],
-  };
+  const breadcrumbJsonLd = buildClubBreadcrumbJsonLd([
+    { name: t('nav.home'), url: toAbsoluteUrl(`/${lang}`) },
+    { name: clubDetail.cityName, url: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}`) },
+    { name: t('clubs.title'), url: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}/clubs`) },
+    { name: club.name, url: clubUrl },
+  ]);
+
+  if (club.isVerified) {
+    return (
+      <>
+        <JsonLd data={jsonLd} />
+        <JsonLd data={breadcrumbJsonLd} />
+        <ClubProfileContent club={club} mediaItems={mediaItems} />
+      </>
+    );
+  }
+
+  const details = await buildPublicListingDetails({
+    lang: lang as Locale,
+    clubDetail,
+    extras,
+    dictionary,
+    streetAddress: canExposeContactDetails ? clubDetail.addressDisplay : null,
+    telephone: canExposeContactDetails ? clubDetail.phoneNumber : null,
+  });
+  const faqJsonLd = buildFaqPageJsonLd(details.faq);
 
   return (
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
-      {club.isVerified ? (
-        <ClubProfileContent club={club} mediaItems={mediaItems} />
-      ) : (
-        <UnverifiedClubProfileContent club={club} mediaItems={mediaItems} lang={lang} />
-      )}
+      {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
+      <UnverifiedClubProfileContent
+        club={club}
+        mediaItems={mediaItems}
+        lang={lang}
+        details={details}
+        t={createDirectoryTranslator(dictionary)}
+      />
     </>
   );
+}
+
+const PHONE_DIGITS_PATTERN = /\d{6,}/;
+
+/** Mirrors lib/seo/club-structured-data `cleanPhone`: visible phone == JSON-LD telephone. */
+function toPublicPhone(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return PHONE_DIGITS_PATTERN.test(trimmed.replace(/[\s().-]/g, '')) ? trimmed : null;
+}
+
+async function buildPublicListingDetails({
+  lang,
+  clubDetail,
+  extras,
+  dictionary,
+  streetAddress,
+  telephone,
+}: {
+  lang: Locale;
+  clubDetail: NonNullable<Awaited<ReturnType<typeof getClubBySlug>>>;
+  extras: ClubProfileExtras | null;
+  dictionary: Record<string, unknown>;
+  streetAddress: string | null;
+  telephone: string | null;
+}): Promise<PublicListingDetails> {
+  const t = createDirectoryTranslator(dictionary);
+  const localized =
+    getLocalizedClubContent(clubDetail.localizedContent, lang) ??
+    getLocalizedClubContent(clubDetail.localizedContent, 'en');
+
+  const photoItems = clubPhotosToMediaItems(extras?.photos);
+  const photos: ClubImageMediaItem[] =
+    photoItems.length > 0
+      ? photoItems
+      : clubDetail.images
+          .map((src) => src?.trim())
+          .filter((src): src is string => Boolean(src))
+          .map((src, index) => ({
+            kind: 'image' as const,
+            src,
+            alt: t('directory.gallery.photo_alt', { name: clubDetail.name, index: index + 1 }),
+          }));
+  const heroImage = extras?.coverImageUrl?.trim() || photos[0]?.src || null;
+
+  const mapPoint = clubDetail.mapPoint;
+  const nearby = mapPoint ? await getNearbyClubs(mapPoint, clubDetail.id, 6) : [];
+  const landmarks = mapPoint && clubDetail.citySlug === 'barcelona' ? getNearestBarcelonaLandmarks(mapPoint, lang, 3) : [];
+
+  const mapPins = mapPoint
+    ? [
+        {
+          id: clubDetail.id,
+          slug: clubDetail.slug,
+          name: clubDetail.name,
+          neighborhood: clubDetail.neighborhood,
+          district: clubDetail.district,
+          cityName: clubDetail.cityName,
+          citySlug: clubDetail.citySlug,
+          images: heroImage ? [heroImage] : [],
+          isVerified: clubDetail.isVerified,
+          verificationStatus: clubDetail.verificationStatus,
+          listingTier: clubDetail.listingTier,
+          mapPoint,
+        },
+        ...nearby.map((nearbyClub) => ({
+          id: nearbyClub.id,
+          slug: nearbyClub.slug,
+          name: nearbyClub.name,
+          neighborhood: nearbyClub.neighborhood,
+          cityName: clubDetail.cityName,
+          citySlug: clubDetail.citySlug,
+          images: nearbyClub.coverImageUrl ? [nearbyClub.coverImageUrl] : nearbyClub.images.slice(0, 1),
+          isVerified: nearbyClub.isVerified,
+          verificationStatus: nearbyClub.verificationStatus,
+          mapPoint: nearbyClub.mapPoint,
+        })),
+      ]
+    : [];
+
+  const score =
+    extras?.scmRank && extras.scmScore !== null && extras.scmScore !== undefined
+      ? { rank: extras.scmRank, score: extras.scmScore, breakdown: extras.scmScoreBreakdown }
+      : null;
+
+  return {
+    cityName: clubDetail.cityName,
+    rankedPageHref: `/${lang}${BARCELONA_RANKED_PAGE_PATH}`,
+    heroImage,
+    photos,
+    shortDescription: localized?.shortDescription?.trim() || clubDetail.shortDescription?.trim() || null,
+    description: localized?.description?.trim() || clubDetail.description?.trim() || null,
+    faq: sanitizeFaq(localized?.faq),
+    streetAddress: sanitizePublicLocationText(streetAddress),
+    telephone: toPublicPhone(telephone),
+    languages: (extras?.languages ?? []).map((code) => formatLanguageName(code, lang)).filter(Boolean),
+    minAge: extras?.minAge ?? null,
+    googleRating: clubDetail.googleRatingSnapshot,
+    googleReviewCount: clubDetail.googleReviewCountSnapshot,
+    checkedDate: formatCheckedDate(clubDetail.publicDataReviewedAt, lang),
+    score,
+    mapPins,
+    nearby,
+    landmarks,
+  };
 }
 

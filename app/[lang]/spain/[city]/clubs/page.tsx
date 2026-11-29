@@ -9,6 +9,10 @@ import type { Locale } from '@/lib/i18n-config';
 import { sanitizePublicLocationText } from '@/lib/public-club-safety';
 import { getCityIndexPolicy } from '@/lib/seo-policy';
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd, buildLocalizedMetadata, buildNoIndexFollowMetadata, isLocale } from '@/lib/seo';
+import { BARCELONA_RANKED_PAGE_PATH, isClubIndexable } from '@/lib/seo/club-indexing';
+import { RankedTeaser } from '@/components/directory/RankedTeaser';
+import { getRankedClubs, getRankedCoverImage } from '@/lib/directory/directory-data';
+import { createDirectoryTranslator } from '@/lib/directory/translate';
 
 interface PageProps {
   params: Promise<{ lang: string; city: string }>;
@@ -68,9 +72,10 @@ export default async function CityClubsPage({ params }: PageProps) {
     );
   };
 
-  const [cityDetail, clubs] = await Promise.all([
+  const [cityDetail, clubs, rankedClubs] = await Promise.all([
     getCityBySlug(city),
     getClubs({ citySlug: city }),
+    city === 'barcelona' ? getRankedClubs('barcelona') : Promise.resolve([]),
   ]);
 
   if (!cityDetail) {
@@ -95,7 +100,7 @@ export default async function CityClubsPage({ params }: PageProps) {
     { name: 'Clubs', path: `/${lang}/spain/${city}/clubs` },
   ]);
   const itemListJsonLd = buildItemListJsonLd(
-    clubs.map((club) => ({
+    clubs.filter((club) => isClubIndexable(club)).map((club) => ({
       name: club.name,
       path: `/${lang}/clubs/${club.slug}`,
       description: club.shortDescription || club.description,
@@ -124,6 +129,23 @@ export default async function CityClubsPage({ params }: PageProps) {
           lat: cityDetail.latitude ?? 41.3851,
           lng: cityDetail.longitude ?? 2.1734,
         }}
+        rankedTeaser={
+          rankedClubs.length > 0 ? (
+            <RankedTeaser
+              lang={lang}
+              rankedPageHref={`/${lang}${BARCELONA_RANKED_PAGE_PATH}`}
+              t={createDirectoryTranslator(dictionary)}
+              items={rankedClubs.slice(0, 10).map((club) => ({
+                rank: club.rank,
+                slug: club.slug,
+                name: club.name,
+                neighborhood: club.neighborhood,
+                score: club.score,
+                image: getRankedCoverImage(club),
+              }))}
+            />
+          ) : null
+        }
       />
     </>
   );

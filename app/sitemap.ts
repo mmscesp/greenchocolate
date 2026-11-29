@@ -2,8 +2,13 @@ import { MetadataRoute } from 'next';
 import { getCities } from '@/app/actions/cities';
 import { getClubs } from '@/app/actions/clubs';
 import { getArticles } from '@/app/actions/articles';
-import { i18n } from '@/lib/i18n-config';
+import { i18n, type Locale } from '@/lib/i18n-config';
 import { getBaseUrl } from '@/lib/seo';
+import {
+  BARCELONA_RANKED_PAGE_PATH,
+  INDEXED_RANKED_PAGE_LOCALES,
+  getClubSitemapLocales,
+} from '@/lib/seo/club-indexing';
 
 // Force dynamic rendering to avoid build-time database calls
 export const dynamic = 'force-dynamic';
@@ -38,22 +43,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     path: string,
     changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'],
     priority: number,
-    lastModified: Date = now
-  ): MetadataRoute.Sitemap =>
-    i18n.locales.map((locale) => ({
+    lastModified: Date = now,
+    locales: readonly Locale[] = i18n.locales
+  ): MetadataRoute.Sitemap => {
+    const languages: Record<string, string> = Object.fromEntries(
+      locales.map((alternateLocale) => [alternateLocale, `${baseUrl}/${alternateLocale}${path}`])
+    );
+    const xDefaultLocale = locales.includes(i18n.defaultLocale) ? i18n.defaultLocale : locales[0];
+    if (xDefaultLocale) {
+      languages['x-default'] = `${baseUrl}/${xDefaultLocale}${path}`;
+    }
+
+    return locales.map((locale) => ({
       url: `${baseUrl}/${locale}${path}`,
       lastModified,
       changeFrequency,
       priority,
-      alternates: {
-        languages: Object.fromEntries(
-          i18n.locales.map((alternateLocale) => [
-            alternateLocale,
-            `${baseUrl}/${alternateLocale}${path}`,
-          ])
-        ),
-      },
+      alternates: { languages },
     }));
+  };
 
   // Fetch dynamic data with error handling
   let cities: Awaited<ReturnType<typeof getCities>> = [];
@@ -95,19 +103,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     toLocalizedEntries(`/spain/${city.slug}/clubs`, 'weekly', 0.65)
   );
 
-  const indexableClubs = clubs.filter((club) =>
-    club.verificationStatus === 'FEATURED' || club.verificationStatus === 'SCM_VERIFIED' || club.isVerified
-  );
+  // Indexability rule lives in lib/seo/club-indexing.ts (en/es only; fr/de are noindex,follow).
+  const clubRoutes: MetadataRoute.Sitemap = clubs.flatMap((club) => {
+    const locales = getClubSitemapLocales({
+      isActive: true, // getClubs() only returns active, non-INACTIVE clubs
+      isVerified: club.isVerified,
+      verificationStatus: club.verificationStatus,
+      seoIndexable: club.seoIndexable,
+    });
+    if (locales.length === 0) {
+      return [];
+    }
 
-  const clubRoutes: MetadataRoute.Sitemap = indexableClubs.flatMap((club) => {
     const priority = club.verificationStatus === 'FEATURED'
       ? 0.9
-      : club.verificationStatus === 'SCM_VERIFIED'
+      : club.verificationStatus === 'SCM_VERIFIED' || club.isVerified
         ? 0.85
-        : 0.6;
+        : 0.7;
+    const lastModified = club.publicDataReviewedAt ? new Date(club.publicDataReviewedAt) : now;
 
-    return toLocalizedEntries(`/clubs/${club.slug}`, 'weekly', priority);
+    return toLocalizedEntries(`/clubs/${club.slug}`, 'weekly', priority, lastModified, locales);
   });
+
+  // Ranked "Best Cannabis Clubs in Barcelona" page (indexed in en/es/de).
+  const rankedPageRoutes: MetadataRoute.Sitemap = toLocalizedEntries(
+    BARCELONA_RANKED_PAGE_PATH,
+    'weekly',
+    0.95,
+    now,
+    INDEXED_RANKED_PAGE_LOCALES
+  );
 
   const articleRoutes: MetadataRoute.Sitemap = i18n.locales.flatMap((locale) =>
     (articlesByLocale[locale] || [])
@@ -131,6 +156,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...cityRoutes,
     ...cityGuidesIndexRoutes,
     ...cityClubsIndexRoutes,
+    ...rankedPageRoutes,
     ...clubRoutes,
     ...articleRoutes,
     ...eventRoutes,

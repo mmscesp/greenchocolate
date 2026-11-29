@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { i18n, type Locale } from '@/lib/i18n-config';
 export { isLocale } from '@/lib/i18n-config';
 
-const DEFAULT_BASE_URL = 'https://www.socialclubsmaps.com';
+export const DEFAULT_BASE_URL = 'https://www.socialclubsmaps.com';
+const CANONICAL_APEX_HOST = 'socialclubsmaps.com';
 const DEFAULT_OG_IMAGE_PATH = '/images/SCM_Logo_SVG.svg';
 
 const OG_LOCALE_BY_LANG: Record<Locale, string> = {
@@ -52,6 +53,12 @@ function normalizeBaseUrl(rawUrl: string): string | null {
     return null;
   }
 
+  // Any variant of the production domain (apex, http, www) collapses to the canonical host.
+  const hostname = parsed.hostname.toLowerCase();
+  if (hostname === CANONICAL_APEX_HOST || hostname === `www.${CANONICAL_APEX_HOST}`) {
+    return DEFAULT_BASE_URL;
+  }
+
   if (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:') {
     return null;
   }
@@ -92,6 +99,20 @@ export function buildAvailableLanguageAlternates(path: string, availableLocales:
   return {
     ...localizedAlternates,
     'x-default': toAbsoluteUrl(buildLocalizedPath(i18n.defaultLocale, path)),
+  };
+}
+
+/**
+ * hreflang alternates restricted to the given locales, with x-default pointing at the
+ * default locale (en) when it is part of the set, otherwise at the first listed locale.
+ */
+export function buildRestrictedLanguageAlternates(path: string, locales: readonly Locale[]): Record<string, string> {
+  const uniqueLocales = i18n.locales.filter((locale) => locales.includes(locale));
+  const xDefaultLocale = uniqueLocales.includes(i18n.defaultLocale) ? i18n.defaultLocale : uniqueLocales[0] ?? i18n.defaultLocale;
+
+  return {
+    ...Object.fromEntries(uniqueLocales.map((locale) => [locale, toAbsoluteUrl(buildLocalizedPath(locale, path))])),
+    'x-default': toAbsoluteUrl(buildLocalizedPath(xDefaultLocale, path)),
   };
 }
 

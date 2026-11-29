@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -42,6 +42,8 @@ interface ClubsPageClientProps {
     subtitle: string;
   };
   cityCenter?: GeoCoordinate;
+  /** Optional server-rendered block shown above the directory (e.g. the ranked Top 10 teaser). */
+  rankedTeaser?: ReactNode;
 }
 
 export default function ClubsPageClient({ 
@@ -51,6 +53,7 @@ export default function ClubsPageClient({
   vibes,
   cityContext,
   cityCenter = DEFAULT_CITY_MAP_CENTER,
+  rankedTeaser,
 }: ClubsPageClientProps) {
   const { t, language } = useLanguage();
   const shouldReduceMotion = useReducedMotion();
@@ -219,6 +222,7 @@ export default function ClubsPageClient({
 
       <section className="relative bg-bg-base pb-32 sm:pb-40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          {rankedTeaser ? <div className="mb-10 sm:mb-14">{rankedTeaser}</div> : null}
           
           {viewMode === 'grid' ? (
             <div className="mb-10 sm:mb-16">

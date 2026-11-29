@@ -40,7 +40,7 @@ model Club {
   district              String?
   addressDisplay        String
   coordinates           Json
-  contactEmail          String
+  contactEmail          String?
   phoneNumber           String?
   website               String?
   socialMedia           Json?
@@ -58,17 +58,25 @@ model Club {
   isVerified            Boolean             @default(true)
   isActive              Boolean             @default(true)
   allowsPreRegistration Boolean             @default(true)
-  openingHours          Json
+  openingHours          Json?
   amenities             String[]
   vibeTags              String[]
-  priceRange            String
-  capacity              Int
-  foundedYear           Int
+  priceRange            String?
+  capacity              Int?
+  foundedYear           Int?
   images                String[]
   logoUrl               String?
   coverImageUrl         String?
   metaTitle             String?
   metaDescription       String?
+  seoIndexable          Boolean             @default(false)
+  scmRank               Int?
+  scmScore              Int?
+  scmScoreBreakdown     Json?
+  languages             String[]            @default([])
+  minAge                Int?
+  localizedContent      Json?
+  dataProvenance        Json?
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
   articles              Article[]
@@ -91,6 +99,8 @@ model Club {
   @@index([verificationStatus, isActive])
   @@index([listingTier, isActive])
   @@index([isVerified, isActive])
+  @@index([seoIndexable, isActive])
+  @@index([scmRank])
 }
 
 model ClubPhoto {
@@ -661,6 +671,7 @@ enum ClubPhotoSource {
   CLUB_SUBMITTED
   LICENSED_STOCK
   EDITORIAL_GENERATED
+  GOOGLE_BUSINESS
 }
 
 enum RequestStatus {

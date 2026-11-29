@@ -28,7 +28,7 @@ describe('auth utils', () => {
   });
 
   it('uses the configured default locale when none is provided', () => {
-    expect(getLandingPageByRole('USER')).toBe('/es');
+    expect(getLandingPageByRole('USER')).toBe('/en');
   });
 
   it('redirects to the role landing page for roleRedirect', () => {

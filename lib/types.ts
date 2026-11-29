@@ -40,9 +40,9 @@ export interface Club {
   openingHours: any;
   amenities: string[];
   vibeTags: string[];
-  priceRange: string;
-  capacity: number;
-  foundedYear: number;
+  priceRange: string | null;
+  capacity: number | null;
+  foundedYear: number | null;
   images: string[];
   logoUrl?: string;
   coverImageUrl?: string;

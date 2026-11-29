@@ -90,7 +90,7 @@ export interface UserFavoriteClub {
   citySlug: string;
   images: string[];
   logoUrl: string | null;
-  priceRange: string;
+  priceRange: string | null;
   vibeTags: string[];
   isVerified: boolean;
   rating: number | null;

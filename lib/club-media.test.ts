@@ -46,4 +46,45 @@ describe('club media resolver', () => {
 
     expect(getClubPrimaryMediaImage(items)).toBe('/images/clubs/example.webp');
   });
+
+  it('prefers ClubPhoto rows (hero first, then displayOrder) for imported listings', () => {
+    const items = buildClubMediaItems({
+      slug: 'terpy-bcn-barcelona',
+      name: 'Terpy BCN',
+      citySlug: 'barcelona',
+      images: ['/images/legacy.webp'],
+      photos: [
+        { url: 'https://x.supabase.co/storage/v1/object/public/club-photos/a-1600.webp', altText: 'photo 2', displayOrder: 1 },
+        { url: 'https://x.supabase.co/storage/v1/object/public/club-photos/b-1600.webp', altText: 'photo 1', displayOrder: 5, isHero: true },
+        { url: ' ', altText: 'blank', displayOrder: 0 },
+      ],
+      isVerified: false,
+      verificationStatus: 'UNVERIFIED',
+    });
+
+    expect(items.map((item) => item.alt)).toEqual(['photo 1', 'photo 2']);
+    expect(getClubPrimaryMediaImage(items)).toContain('b-1600.webp');
+  });
+
+  it('keeps the Club 311 override even when ClubPhoto rows exist', () => {
+    const items = buildClubMediaItems({
+      slug: 'club-311-barcelona',
+      name: 'Club 311',
+      citySlug: 'barcelona',
+      photos: [{ url: 'https://example.com/other.webp', altText: 'other', isHero: true }],
+      isVerified: true,
+      verificationStatus: 'SCM_VERIFIED',
+    });
+
+    const withoutPhotos = buildClubMediaItems({
+      slug: 'club-311-barcelona',
+      name: 'Club 311',
+      citySlug: 'barcelona',
+      isVerified: true,
+      verificationStatus: 'SCM_VERIFIED',
+    });
+    expect(items).toBe(withoutPhotos);
+    expect(items[0]).toEqual({ kind: 'image', src: '/images/clubs/club-311/hero.webp', alt: 'Club 311 main room with lounge seating and tables' });
+    expect(items.some((item) => item.kind === 'video')).toBe(true);
+  });
 });

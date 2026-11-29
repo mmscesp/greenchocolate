@@ -1,3 +1,4 @@
+import { getBaseUrl } from '@/lib/seo';
 import { getArticleBySlug } from '@/app/actions/articles';
 import { isLocale } from '@/lib/i18n-config';
 
@@ -34,7 +35,7 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
     });
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://socialclubsmaps.com';
+  const baseUrl = getBaseUrl();
   const canonicalUrl = `${baseUrl}/${lang}/editorial/${article.slug}`;
   const markdown = [
     '---',

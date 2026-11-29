@@ -15,7 +15,7 @@ import en from '../dictionaries/en.json';
  */
 
 const LOCALES = ['es', 'en', 'fr', 'de'];
-const DEFAULT_LOCALE = 'es';
+const DEFAULT_LOCALE = 'en';
 
 test.describe('i18n Routing', () => {
   

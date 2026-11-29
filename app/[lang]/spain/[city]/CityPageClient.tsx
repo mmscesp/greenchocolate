@@ -285,6 +285,21 @@ export default function CityPageClient({
             </Button>
           </motion.div>
 
+          <Link
+            href={`/${lang}/spain/${city}/best-cannabis-clubs`}
+            className="group mb-10 flex flex-col gap-3 rounded-[1.5rem] border border-brand/25 bg-brand/[0.08] p-5 transition-colors hover:border-brand/50 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+          >
+            <span>
+              <span className="block text-[11px] font-black uppercase tracking-[0.2em] text-brand">{t('directory.ranked.eyebrow')}</span>
+              <span className="mt-2 block font-serif text-xl font-bold text-white md:text-2xl">{t('directory.ranked.teaser_title')}</span>
+              <span className="mt-1 block text-sm leading-6 text-white/60">{t('directory.ranked.teaser_body')}</span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-brand">
+              {t('directory.ranked.teaser_cta')}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+
           {verifiedClubs.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
               {verifiedClubs.map((club) => (

@@ -136,11 +136,11 @@ function toFormState(club: ManagedClubProfile): ProfileFormState {
     shortDescription: club.shortDescription ?? '',
     neighborhood: club.neighborhood,
     addressDisplay: club.addressDisplay,
-    contactEmail: club.contactEmail,
+    contactEmail: club.contactEmail ?? '',
     phoneNumber: club.phoneNumber ?? '',
     website: club.website ?? '',
-    capacity: String(club.capacity),
-    foundedYear: String(club.foundedYear),
+    capacity: club.capacity == null ? '' : String(club.capacity),
+    foundedYear: club.foundedYear == null ? '' : String(club.foundedYear),
   };
 }
 

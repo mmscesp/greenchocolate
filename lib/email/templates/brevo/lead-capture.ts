@@ -45,7 +45,7 @@ type SprintEditorialDigestInput = {
 };
 
 function getBaseUrl() {
-  return (process.env.NEXT_PUBLIC_APP_URL || 'https://socialclubsmaps.com').replace(/\/$/, '');
+  return (process.env.NEXT_PUBLIC_APP_URL || 'https://www.socialclubsmaps.com').replace(/\/$/, '');
 }
 
 function toAbsoluteUrl(path: string) {

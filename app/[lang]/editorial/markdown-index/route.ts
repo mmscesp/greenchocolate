@@ -1,3 +1,4 @@
+import { getBaseUrl } from '@/lib/seo';
 import { getArticles } from '@/app/actions/articles';
 import { i18n, isLocale } from '@/lib/i18n-config';
 
@@ -19,7 +20,7 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
     });
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://socialclubsmaps.com';
+  const baseUrl = getBaseUrl();
   const articles = await getArticles({ locale: lang });
   const lines = [
     `# SocialClubsMaps ${lang.toUpperCase()} Markdown Mirrors`,

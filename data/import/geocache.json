@@ -1,0 +1,531 @@
+{
+ "v2|carrer de jesús 18": {
+  "status": "ok",
+  "lat": 41.3992916,
+  "lng": 2.1580625,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "18, Carrer de Jesús, la Vila de Gràcia, Gràcia, Barcelona, Barcelonès, Barcelona, Catalonia, 08012, Spain",
+  "at": "2026-11-29T17:09:54.780Z"
+ },
+ "v2|travessera de gràcia 213": {
+  "status": "ok",
+  "lat": 41.403309,
+  "lng": 2.1607489,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "213, Travessera de Gràcia, la Vila de Gràcia, Gràcia, Barcelona, Barcelonès, Barcelona, Catalonia, 08012, Spain",
+  "at": "2026-11-29T17:09:55.640Z"
+ },
+ "v2|carrer de verdaguer i callís 12": {
+  "status": "ok",
+  "lat": 41.3871439,
+  "lng": 2.1759024,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "12, Carrer de Verdaguer i Callís, Sant Pere, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:09:56.677Z"
+ },
+ "v2|carrer de girona 27": {
+  "status": "ok",
+  "lat": 41.3918879,
+  "lng": 2.174838,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "27, Carrer de Girona, Triangle friqui, la Dreta de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08010, Spain",
+  "at": "2026-11-29T17:09:58.152Z"
+ },
+ "v2|gran via de les corts catalanes 674": {
+  "status": "ok",
+  "lat": 41.3920065,
+  "lng": 2.1721506,
+  "placeRank": 30,
+  "type": "pub",
+  "displayName": "Bar El Buscatrufas, 674, Gran Via de les Corts Catalanes, la Dreta de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08010, Spain",
+  "at": "2026-11-29T17:09:58.948Z"
+ },
+ "v2|carrer del mar 45": {
+  "status": "ok",
+  "lat": 41.3791196,
+  "lng": 2.1882482,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "45, Carrer del Mar, la Barceloneta, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:09:59.923Z"
+ },
+ "v2|carrer de mallorca 440": {
+  "status": "ok",
+  "lat": 41.4046578,
+  "lng": 2.1771804,
+  "placeRank": 30,
+  "type": "cannabis",
+  "displayName": "La Sagrada Maria Club, 440, Carrer de Mallorca, la Sagrada Família, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08013, Spain",
+  "at": "2026-11-29T17:10:01.422Z"
+ },
+ "v2|calle encarnación 172": {
+  "status": "none",
+  "at": "2026-11-29T17:10:03.683Z"
+ },
+ "v2|carrer tres llits 3": {
+  "status": "rejected",
+  "lat": 41.3805758,
+  "lng": 2.1755472,
+  "placeRank": 26,
+  "type": "pedestrian",
+  "displayName": "Carrer dels Tres Llits, el Palau, Gothic Quarter, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08002, Spain",
+  "at": "2026-11-29T17:10:04.392Z"
+ },
+ "v2|passatge de masoliver 31": {
+  "status": "rejected",
+  "lat": 41.3981153,
+  "lng": 2.199523,
+  "placeRank": 26,
+  "type": "living_street",
+  "displayName": "Passatge de Masoliver, la Plata, el Poblenou, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08005, Spain",
+  "at": "2026-11-29T17:10:06.721Z"
+ },
+ "v2|calle sant antoni maria claret 25": {
+  "status": "none",
+  "at": "2026-11-29T17:10:10.811Z"
+ },
+ "v2|calle aribau 15": {
+  "status": "none",
+  "at": "2026-11-29T17:10:12.273Z"
+ },
+ "v2|carrer del rec 62": {
+  "status": "ok",
+  "lat": 41.3841851,
+  "lng": 2.1841441,
+  "placeRank": 30,
+  "type": "yes",
+  "displayName": "Círculo, 62, Carrer del Rec, la Ribera, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:10:13.263Z"
+ },
+ "v2|carrer del comte borrell 109": {
+  "status": "ok",
+  "lat": 41.3797319,
+  "lng": 2.1589531,
+  "placeRank": 30,
+  "type": "yes",
+  "displayName": "109, Carrer del Comte Borrell, Superilla Sant Antoni, Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08015, Spain",
+  "at": "2026-11-29T17:10:14.334Z"
+ },
+ "v2|carrer de n'amargós 11": {
+  "status": "none",
+  "at": "2026-11-29T17:10:17.972Z"
+ },
+ "v2|carrer de déu i mata 139": {
+  "status": "ok",
+  "lat": 41.3904405,
+  "lng": 2.1390176,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "139, Carrer de Deu i Mata, les Corts, Barcelona, Barcelonès, Barcelona, Catalonia, 08021, Spain",
+  "at": "2026-11-29T17:10:18.237Z"
+ },
+ "v2|carrer de provença 79": {
+  "status": "ok",
+  "lat": 41.3855872,
+  "lng": 2.1489239,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "79, Carrer de Provença, la Nova Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08029, Spain",
+  "at": "2026-11-29T17:10:19.312Z"
+ },
+ "v2|gran via de les corts catalanes 530": {
+  "status": "ok",
+  "lat": 41.3821968,
+  "lng": 2.1593486,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "530, Gran Via de les Corts Catalanes (lateral mar), Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08011, Spain",
+  "at": "2026-11-29T17:10:20.445Z"
+ },
+ "v2|avinguda meridiana 488": {
+  "status": "ok",
+  "lat": 41.4363382,
+  "lng": 2.1847695,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "488, Avinguda Meridiana, Sant Andreu de Palomar, Sant Andreu, Barcelona, Barcelonès, Barcelona, Catalonia, 08030, Spain",
+  "at": "2026-11-29T17:10:21.511Z"
+ },
+ "v2|carrer de bailèn 110": {
+  "status": "ok",
+  "lat": 41.3973587,
+  "lng": 2.1702483,
+  "placeRank": 30,
+  "type": "social,music,culture",
+  "displayName": "Garden CSC, 110, Carrer de Bailèn, la Dreta de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08009, Spain",
+  "at": "2026-11-29T17:10:22.527Z"
+ },
+ "v2|carrer de los castillejos 314": {
+  "status": "ok",
+  "lat": 41.4089919,
+  "lng": 2.1752112,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "314, Carrer de los Castillejos, la Sagrada Família, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08025, Spain",
+  "at": "2026-11-29T17:10:23.719Z"
+ },
+ "v2|carrer de calàbria 29": {
+  "status": "rejected",
+  "lat": 41.3826579,
+  "lng": 2.1511293,
+  "placeRank": 26,
+  "type": "residential",
+  "displayName": "Carrer de Calàbria, la Nova Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08029, Spain",
+  "at": "2026-11-29T17:10:24.921Z"
+ },
+ "v2|carrer de casanova 201": {
+  "status": "ok",
+  "lat": 41.3930005,
+  "lng": 2.1485388,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "201, Carrer de Casanova, l'Antiga Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08036, Spain",
+  "at": "2026-11-29T17:10:27.408Z"
+ },
+ "v2|carrer de muntaner 10": {
+  "status": "ok",
+  "lat": 41.3844033,
+  "lng": 2.1626966,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "10, Carrer de Muntaner, Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08011, Spain",
+  "at": "2026-11-29T17:10:28.209Z"
+ },
+ "v2|carrer de castella 37": {
+  "status": "ok",
+  "lat": 41.3254877,
+  "lng": 2.0957649,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "37, Carrer de Castella, Centre, el Prat de Llobregat, Baix Llobregat, Barcelona, Catalonia, 08820, Spain",
+  "at": "2026-11-29T17:10:29.267Z"
+ },
+ "v2|carrer de provença 108": {
+  "status": "ok",
+  "lat": 41.3850118,
+  "lng": 2.1492061,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "108, Carrer de Provença, la Nova Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08029, Spain",
+  "at": "2026-11-29T17:10:30.750Z"
+ },
+ "v2|carrer de la comtessa de sobradiel 6": {
+  "status": "ok",
+  "lat": 41.3810325,
+  "lng": 2.1783243,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "6, Carrer de la Comtessa de Sobradiel, el Palau, Gothic Quarter, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08002, Spain",
+  "at": "2026-11-29T17:10:31.515Z"
+ },
+ "v2|travessera de les corts 188": {
+  "status": "rejected",
+  "lat": 41.385392,
+  "lng": 2.1327107,
+  "placeRank": 26,
+  "type": "secondary",
+  "displayName": "Travessera de les Corts, les Corts, Barcelona, Barcelonès, Barcelona, Catalonia, 08028, Spain",
+  "at": "2026-11-29T17:10:32.707Z"
+ },
+ "v2|carrer de freixures 8": {
+  "status": "ok",
+  "lat": 41.3866143,
+  "lng": 2.1774519,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "8, Carrer de les Freixures, Santa Caterina, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:10:35.670Z"
+ },
+ "v2|carrer de nàpols 139": {
+  "status": "ok",
+  "lat": 41.3961884,
+  "lng": 2.1781587,
+  "placeRank": 30,
+  "type": "cannabis",
+  "displayName": "Monoloco Social Club bcn, 139, Carrer de Nàpols, el Fort Pienc, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08013, Spain",
+  "at": "2026-11-29T17:10:35.916Z"
+ },
+ "v2|carrer de fluvià 40": {
+  "status": "ok",
+  "lat": 41.4056818,
+  "lng": 2.2088539,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "40-44, Carrer de Fluvià, Diagonal Mar i el Front Marítim del Poblenou, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08019, Spain",
+  "at": "2026-11-29T17:10:37.432Z"
+ },
+ "v2|carrer de la marina 50": {
+  "status": "ok",
+  "lat": 41.3916301,
+  "lng": 2.191521,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "50, Carrer de la Marina, la Vila Olímpica del Poblenou, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08005, Spain",
+  "at": "2026-11-29T17:10:38.226Z"
+ },
+ "v2|carrer d'aragó 60": {
+  "status": "ok",
+  "lat": 41.3239539,
+  "lng": 2.1054711,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "60, Carrer d'Aragó, Llevant-Marina, el Prat de Llobregat, Baix Llobregat, Barcelona, Catalonia, 08820, Spain",
+  "at": "2026-11-29T17:10:39.646Z"
+ },
+ "v2|carrer d'aribau 71": {
+  "status": "ok",
+  "lat": 41.3892083,
+  "lng": 2.1580727,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "71, Carrer d'Aribau, l'Antiga Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08011, Spain",
+  "at": "2026-11-29T17:10:40.357Z"
+ },
+ "v2|carrer de sant germà 6": {
+  "status": "ok",
+  "lat": 41.3722463,
+  "lng": 2.1463295,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "6, Carrer de Sant Germà, Magòria, la Font de la Guatlla, Sants-Montjuïc, Barcelona, Barcelonès, Barcelona, Catalonia, 08014, Spain",
+  "at": "2026-11-29T17:10:42.073Z"
+ },
+ "v2|carrer de gelabert 32": {
+  "status": "ok",
+  "lat": 41.3885484,
+  "lng": 2.1423073,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "32, Carrer de Gelabert, les Corts, Barcelona, Barcelonès, Barcelona, Catalonia, 08029, Spain",
+  "at": "2026-11-29T17:10:42.582Z"
+ },
+ "v2|carrer de lepant 311": {
+  "status": "ok",
+  "lat": 41.4065068,
+  "lng": 2.1737285,
+  "placeRank": 30,
+  "type": "pastry",
+  "displayName": "bynata., 309-311, Carrer de Lepant, la Sagrada Família, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08025, Spain",
+  "at": "2026-11-29T17:10:43.793Z"
+ },
+ "v2|carrer de fluvià 107": {
+  "status": "ok",
+  "lat": 41.4085425,
+  "lng": 2.2047253,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "101-107, Carrer de Fluvià, Provençals del Poblenou, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08019, Spain",
+  "at": "2026-11-29T17:10:44.930Z"
+ },
+ "v2|passeig de picasso 36": {
+  "status": "ok",
+  "lat": 41.3861799,
+  "lng": 2.1846759,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "36, Passeig de Picasso, la Ribera, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:10:45.911Z"
+ },
+ "v2|carrer del regomir 8": {
+  "status": "ok",
+  "lat": 41.3812667,
+  "lng": 2.1793473,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "8, Carrer del Regomir, el Palau, Gothic Quarter, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08002, Spain",
+  "at": "2026-11-29T17:10:47.054Z"
+ },
+ "v2|carrer de lancaster 4": {
+  "status": "ok",
+  "lat": 41.3784901,
+  "lng": 2.1741232,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "4, Carrer de Lancaster, el Raval, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08001, Spain",
+  "at": "2026-11-29T17:10:48.145Z"
+ },
+ "v2|carrer de casanova 31": {
+  "status": "ok",
+  "lat": 41.3833557,
+  "lng": 2.1611444,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "31, Carrer de Casanova, Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08011, Spain",
+  "at": "2026-11-29T17:10:49.592Z"
+ },
+ "v2|carrer del bruc 60": {
+  "status": "ok",
+  "lat": 41.393049,
+  "lng": 2.171378,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "60, Carrer del Bruc, la Dreta de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08009, Spain",
+  "at": "2026-11-29T17:10:50.470Z"
+ },
+ "v2|carrer de la renaixença 14": {
+  "status": "ok",
+  "lat": 41.4160589,
+  "lng": 2.1758499,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "18-14, Carrer de la Renaixença, el Guinardó, Horta-Guinardó, Barcelona, Barcelonès, Barcelona, Catalonia, 08041, Spain",
+  "at": "2026-11-29T17:10:51.565Z"
+ },
+ "v2|carrer de l'encarnació 172": {
+  "status": "ok",
+  "lat": 41.410071,
+  "lng": 2.1660431,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "172, Carrer de l'Encarnació, el Baix Guinardó, Horta-Guinardó, Barcelona, Barcelonès, Barcelona, Catalonia, 08025, Spain",
+  "at": "2026-11-29T17:10:52.723Z"
+ },
+ "v2|carrer de los castillejos 168": {
+  "status": "ok",
+  "lat": 41.4021409,
+  "lng": 2.1841768,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "178-168, Carrer de los Castillejos, el Fort Pienc, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08013, Spain",
+  "at": "2026-11-29T17:10:53.726Z"
+ },
+ "v2|carrer nou de la rambla 161": {
+  "status": "ok",
+  "lat": 41.3722154,
+  "lng": 2.1672708,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "161, Carrer Nou de la Rambla, Santa Madrona, el Poble-sec, Sants-Montjuïc, Barcelona, Barcelonès, Barcelona, Catalonia, 08004, Spain",
+  "at": "2026-11-29T17:10:54.800Z"
+ },
+ "v2|carrer de la mare de déu del pilar 26": {
+  "status": "ok",
+  "lat": 41.3875871,
+  "lng": 2.1760816,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "26, Carrer de la Mare de Déu del Pilar, Sant Pere, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:10:56.285Z"
+ },
+ "v2|carrer de sepúlveda 36": {
+  "status": "ok",
+  "lat": 41.3764834,
+  "lng": 2.1537414,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "36, Carrer de Sepúlveda, Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08015, Spain",
+  "at": "2026-11-29T17:10:56.989Z"
+ },
+ "v2|carrer de la creu dels molers 59": {
+  "status": "ok",
+  "lat": 41.3726363,
+  "lng": 2.1613499,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "59, Carrer de la Creu dels Molers, Satalia, el Poble-sec, Sants-Montjuïc, Barcelona, Barcelonès, Barcelona, Catalonia, 08004, Spain",
+  "at": "2026-11-29T17:10:58.165Z"
+ },
+ "v2|carrer de rossend nobas 15": {
+  "status": "ok",
+  "lat": 41.4082673,
+  "lng": 2.1890746,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "15, Carrer de Rossend Nobas, el Clot, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08026, Spain",
+  "at": "2026-11-29T17:10:59.304Z"
+ },
+ "v2|carrer de la rosa 3": {
+  "status": "ok",
+  "lat": 41.3801366,
+  "lng": 2.1778191,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "3, Carrer de la Rosa, la Mercè, Gothic Quarter, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08002, Spain",
+  "at": "2026-11-29T17:11:00.384Z"
+ },
+ "v2|carrer de muntaner 265": {
+  "status": "ok",
+  "lat": 41.395472,
+  "lng": 2.1475254,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "265, Carrer de Muntaner, Galvany, Sant Gervasi - Galvany, Sarrià - Sant Gervasi, Barcelona, Barcelonès, Barcelona, Catalonia, 08021, Spain",
+  "at": "2026-11-29T17:11:01.411Z"
+ },
+ "v2|gran via de carles iii 29": {
+  "status": "rejected",
+  "lat": 41.38082,
+  "lng": 2.1286422,
+  "placeRank": 26,
+  "type": "pedestrian",
+  "displayName": "Gran Via de Carles III, la Maternitat, la Maternitat i Sant Ramon, les Corts, Barcelona, Barcelonès, Barcelona, Catalonia, 08028, Spain",
+  "at": "2026-11-29T17:11:02.581Z"
+ },
+ "v2|carrer de sant pere més alt 29": {
+  "status": "ok",
+  "lat": 41.3883418,
+  "lng": 2.1764797,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "29, Carrer de Sant Pere Més Alt, Sant Pere, Sant Pere, Santa Caterina i la Ribera, Ciutat Vella, Barcelona, Barcelonès, Barcelona, Catalonia, 08003, Spain",
+  "at": "2026-11-29T17:11:04.790Z"
+ },
+ "v2|carrer de joan d'àustria 91": {
+  "status": "ok",
+  "lat": 41.3949541,
+  "lng": 2.1888357,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "91, Carrer de Joan d'Àustria, el Parc i la Llacuna del Poblenou, Sant Martí, Barcelona, Barcelonès, Barcelona, Catalonia, 08018, Spain",
+  "at": "2026-11-29T17:11:05.825Z"
+ },
+ "v2|carrer de berlín 91": {
+  "status": "ok",
+  "lat": 41.3845704,
+  "lng": 2.1408239,
+  "placeRank": 30,
+  "type": "yes",
+  "displayName": "91, 93, Carrer de Berlín, les Corts, Barcelona, Barcelonès, Barcelona, Catalonia, 08029, Spain",
+  "at": "2026-11-29T17:11:07.362Z"
+ },
+ "v2|carrer de padilla 386b": {
+  "status": "rejected",
+  "lat": 41.4084873,
+  "lng": 2.1735086,
+  "placeRank": 26,
+  "type": "secondary",
+  "displayName": "Carrer de Padilla, la Sagrada Família, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08025, Spain",
+  "at": "2026-11-29T17:11:08.066Z"
+ },
+ "v2|carrer d'entença 18": {
+  "status": "rejected",
+  "lat": 41.3797591,
+  "lng": 2.1503594,
+  "placeRank": 26,
+  "type": "living_street",
+  "displayName": "Carrer d'Entença, la Nova Esquerra de l'Eixample, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08015, Spain",
+  "at": "2026-11-29T17:11:10.746Z"
+ },
+ "v2|carrer de puigmartí 27": {
+  "status": "ok",
+  "lat": 41.4024265,
+  "lng": 2.160518,
+  "placeRank": 30,
+  "type": "house",
+  "displayName": "27, Carrer de Puigmartí, la Vila de Gràcia, Gràcia, Barcelona, Barcelonès, Barcelona, Catalonia, 08012, Spain",
+  "at": "2026-11-29T17:11:12.619Z"
+ },
+ "v2|carrer de viladomat 109": {
+  "status": "ok",
+  "lat": 41.3797573,
+  "lng": 2.1567624,
+  "placeRank": 30,
+  "type": "apartments",
+  "displayName": "109, Carrer de Viladomat, Superilla Sant Antoni, Sant Antoni, l'Eixample, Barcelona, Barcelonès, Barcelona, Catalonia, 08015, Spain",
+  "at": "2026-11-29T17:11:13.722Z"
+ }
+}

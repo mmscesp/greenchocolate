@@ -14,6 +14,7 @@ import {
   buildNoIndexFollowMetadata,
   isLocale,
 } from '@/lib/seo';
+import { isClubIndexable } from '@/lib/seo/club-indexing';
 
 const LIVE_CITY_SLUG = 'barcelona';
 const CITY_LABELS: Record<string, string> = {
@@ -130,7 +131,7 @@ export default async function CityPage({ params }: CityPageProps) {
       { name: 'Barcelona', path: `/${lang}/spain/barcelona` },
     ]);
     const itemListJsonLd = buildItemListJsonLd([
-      ...clubs.slice(0, 8).map((club) => ({
+      ...clubs.filter((club) => isClubIndexable(club)).slice(0, 8).map((club) => ({
         name: club.name,
         path: `/${lang}/clubs/${club.slug}`,
         description: club.shortDescription || club.description,

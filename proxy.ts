@@ -4,30 +4,8 @@
 
 import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { match as matchLocale } from '@formatjs/intl-localematcher';
-import Negotiator from 'negotiator';
-import { i18n, isLocale } from '@/lib/i18n-config';
-
-function getLocale(request: NextRequest): string {
-  // 1. Check cookie
-  const cookieLocale = request.cookies.get('NEXT_LOCALE')?.value;
-  if (cookieLocale && isLocale(cookieLocale)) {
-    return cookieLocale;
-  }
-
-  // 2. Check headers
-  const negotiatorHeaders: Record<string, string> = {};
-  request.headers.forEach((value, key) => (negotiatorHeaders[key] = value));
-
-  const languages = new Negotiator({ headers: negotiatorHeaders }).languages();
-  const locales = [...i18n.locales];
-  
-  try {
-    return matchLocale(languages, locales, i18n.defaultLocale);
-  } catch {
-    return i18n.defaultLocale;
-  }
-}
+import { isLocale } from '@/lib/i18n-config';
+import { getCanonicalHostRedirectUrl, getLocale } from '@/lib/request-routing';
 
 function getLocaleFromPathname(pathname: string): string | null {
   const firstSegment = pathname.split('/')[1];
@@ -39,6 +17,22 @@ function getLocaleFromPathname(pathname: string): string | null {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Canonical host: apex / http → https://www in a single 301 (locale added in the same hop).
+  const canonicalHostRedirect = getCanonicalHostRedirectUrl(request);
+  if (canonicalHostRedirect) {
+    const firstPathSegment = pathname.split('/')[1] ?? '';
+    const needsLocale =
+      !pathname.startsWith('/api') &&
+      !isLocale(firstPathSegment) &&
+      !/^[a-z]{2}$/i.test(firstPathSegment) &&
+      !/\.[a-z0-9]+$/i.test(pathname);
+    if (needsLocale) {
+      canonicalHostRedirect.pathname = `/${getLocale(request)}${pathname === '/' ? '' : pathname}`;
+    }
+    return NextResponse.redirect(canonicalHostRedirect, 301);
+  }
+
   const isSeoDiscoveryPath =
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
@@ -76,13 +70,14 @@ export async function proxy(request: NextRequest) {
   // Redirect if there is no locale (and it's not an API/static route)
   if (pathnameIsMissingLocale) {
     const locale = getLocale(request);
+    const localizedPath = pathname === '/' ? `/${locale}` : `/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}`;
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = localizedPath;
 
-    return NextResponse.redirect(
-      new URL(
-        `/${locale}${pathname.startsWith('/') ? '' : '/'}${pathname}`,
-        request.url
-      )
-    );
+    // Temporary (307): the target depends on Accept-Language / NEXT_LOCALE.
+    const localeRedirect = NextResponse.redirect(redirectUrl, 307);
+    localeRedirect.headers.set('Vary', 'Accept-Language, Cookie');
+    return localeRedirect;
   }
 
   const localizedPathname = pathnameLocale

@@ -141,7 +141,7 @@ export interface AdminMembershipRequestDetail {
     id: string;
     name: string;
     slug: string;
-    contactEmail: string;
+    contactEmail: string | null;
     neighborhood: string;
   };
   user: {

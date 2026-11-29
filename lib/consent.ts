@@ -141,8 +141,64 @@ export function clearOptionalConsentStorage(categories: ConsentCategoryState): v
   if (!categories.measurement) {
     window.localStorage.removeItem(ANALYTICS_SESSION_STORAGE_KEY);
     removeLocalStorageByPrefix(EXPERIMENT_STORAGE_PREFIX);
-    window.dataLayer = [];
+    removeGoogleAnalyticsCookies();
+    // gtag.js keeps a reference to window.dataLayer; replacing the array would disconnect it
+    // (and drop the consent update below). Only reset it when GA is not loaded.
+    if (typeof window.gtag !== 'function') {
+      window.dataLayer = [];
+    }
   }
+}
+
+/** Deletes first-party Google Analytics cookies (`_ga`, `_ga_<ID>`, `_gid`, `_gat*`). */
+export function removeGoogleAnalyticsCookies(): void {
+  if (typeof document === 'undefined') return;
+
+  const names = document.cookie
+    .split(';')
+    .map((part) => part.split('=')[0]?.trim())
+    .filter((name): name is string => Boolean(name) && /^(?:_ga(?:_.+)?|_gid|_gat(?:_.+)?)$/.test(name));
+  if (names.length === 0) return;
+
+  const hostname = window.location.hostname;
+  const hostParts = hostname.split('.');
+  const domains: Array<string | null> = [null, hostname];
+  for (let index = 0; index < hostParts.length - 1; index += 1) {
+    domains.push(`.${hostParts.slice(index).join('.')}`);
+  }
+
+  const expires = 'Thu, 01 Jan 1970 00:00:00 GMT';
+  for (const name of names) {
+    for (const domain of domains) {
+      document.cookie = `${name}=; expires=${expires}; path=/${domain ? `; domain=${domain}` : ''}`;
+    }
+  }
+}
+
+export type GoogleConsentState = 'granted' | 'denied';
+
+/**
+ * Google Consent Mode v2 update. Measurement consent drives analytics_storage only;
+ * ad_* signals follow the marketing category (no ad tags are loaded today).
+ * No-op when gtag is not on the page (GA4 not configured).
+ */
+export function updateGoogleConsent(categories: ConsentCategoryState): void {
+  if (!isBrowser() || typeof window.gtag !== 'function') return;
+
+  const analytics: GoogleConsentState = categories.measurement ? 'granted' : 'denied';
+  const ads: GoogleConsentState = categories.marketing ? 'granted' : 'denied';
+  window.gtag('consent', 'update', {
+    analytics_storage: analytics,
+    ad_storage: ads,
+    ad_user_data: ads,
+    ad_personalization: ads,
+  });
+}
+
+/** Re-applies the stored consent choice to gtag (e.g. on page load / after gtag becomes available). */
+export function applyStoredGoogleConsent(): void {
+  const snapshot = getConsentSnapshot();
+  updateGoogleConsent(snapshot?.categories ?? DEFAULT_CATEGORIES);
 }
 
 function getQueuedConsentAudits(): ConsentAuditPayload[] {
@@ -205,6 +261,7 @@ export function saveConsentSnapshot(categories: Partial<Record<ConsentCategory, 
 
   if (isBrowser()) {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(snapshot));
+    updateGoogleConsent(snapshot.categories);
     clearOptionalConsentStorage(snapshot.categories);
     dispatchConsentUpdated();
   }
@@ -217,6 +274,7 @@ export function clearConsentSnapshot(): void {
 
   if (isBrowser()) {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
+    updateGoogleConsent(DEFAULT_CATEGORIES);
     dispatchConsentUpdated();
   }
 }

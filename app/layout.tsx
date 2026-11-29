@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Plus_Jakarta_Sans, Playfair_Display, JetBrains_Mono } from 'next/font/google';
 import AnalyticsDebugListener from '@/components/dev/AnalyticsDebugListener';
+import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import { i18n, isLocale } from '@/lib/i18n-config';
 import { JsonLd } from '@/components/JsonLd';
 import { buildLanguageAlternates, buildSiteNavigationJsonLd, getBaseUrl, toAbsoluteUrl } from '@/lib/seo';
@@ -63,7 +64,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: 'website',
-    locale: 'es_ES',
+    locale: 'en_US',
     url: getBaseUrl(),
     siteName: 'SocialClubsMaps',
     title: 'SocialClubsMaps | Spain Cannabis Social Club Guidance',
@@ -142,6 +143,7 @@ export default async function RootLayout({
         <JsonLd data={websiteJsonLd} />
         <JsonLd data={buildSiteNavigationJsonLd(htmlLang)} />
         <AnalyticsDebugListener />
+        <GoogleAnalytics />
         {children}
       </body>
     </html>

@@ -13,15 +13,15 @@ export interface ClubCard {
   logoUrl: string | null;
   rating: number | null;
   reviewCount: number | null;
-  priceRange: string;
+  priceRange: string | null;
   amenities: string[];
   vibeTags: string[];
   isVerified: boolean;
   verificationStatus?: Club['verificationStatus'];
   listingTier?: Club['listingTier'];
   district?: string | null;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
   // Extended fields for full club data
   addressDisplay?: string;
   contactEmail?: string;

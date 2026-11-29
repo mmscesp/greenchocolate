@@ -9,6 +9,7 @@ import { Prisma } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { i18n } from '@/lib/i18n-config';
 import { getPublicClubMapPoint, type PublicClubMapPoint } from '@/lib/club-map';
+import { readSeoIndexable } from '@/lib/seo/club-indexing';
 import { z } from 'zod';
 
 // Use any for JSON fields to avoid Prisma 7 type issues
@@ -190,11 +191,11 @@ function toManagedClubProfile(club: {
   shortDescription: string | null;
   neighborhood: string;
   addressDisplay: string;
-  contactEmail: string;
+  contactEmail: string | null;
   phoneNumber: string | null;
   website: string | null;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
   logoUrl: string | null;
   coverImageUrl: string | null;
   isVerified: boolean;
@@ -261,7 +262,7 @@ interface ClubWithCity {
   city: { name: string; slug: string };
   images: string[];
   logoUrl: string | null;
-  priceRange: string;
+  priceRange: string | null;
   amenities: string[];
   vibeTags: string[];
   isVerified: boolean;
@@ -278,13 +279,13 @@ interface ClubWithCity {
   description: string;
   addressDisplay: string;
   coordinates: JsonValue;
-  contactEmail: string;
+  contactEmail: string | null;
   phoneNumber: string | null;
   website: string | null;
   socialMedia: JsonValue;
   openingHours: JsonValue;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
 }
 
 export interface ClubCard {
@@ -300,7 +301,7 @@ export interface ClubCard {
   logoUrl: string | null;
   rating: number | null;
   reviewCount: number | null;
-  priceRange: string;
+  priceRange: string | null;
   amenities: string[];
   vibeTags: string[];
   isVerified: boolean;
@@ -314,23 +315,29 @@ export interface ClubCard {
   publicDataReviewedAt: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
   mapPoint: PublicClubMapPoint | null;
+  /** SEO: decoupled from verification (see lib/seo/club-indexing.ts). */
+  seoIndexable?: boolean;
 }
 
 export interface ClubDetail extends ClubCard {
+  /** `{ en?: LocaleContent, es?: LocaleContent }` per the schema contract; parse with lib/seo/club-metadata. */
+  localizedContent?: unknown;
+  /** Number of ClubPhoto rows for this club (SEO title photo count). */
+  photoCount?: number;
   description: string;
   addressDisplay: string;
   coordinates: { lat: number; lng: number };
-  contactEmail: string;
+  contactEmail: string | null;
   phoneNumber: string | null;
   website: string | null;
   socialMedia: Record<string, string> | null;
   openingHours: Record<string, string>;
   allowsPreRegistration: boolean;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
 }
 
 export interface ManagedClubProfile {
@@ -341,11 +348,11 @@ export interface ManagedClubProfile {
   shortDescription: string | null;
   neighborhood: string;
   addressDisplay: string;
-  contactEmail: string;
+  contactEmail: string | null;
   phoneNumber: string | null;
   website: string | null;
-  capacity: number;
-  foundedYear: number;
+  capacity: number | null;
+  foundedYear: number | null;
   cityName: string;
   citySlug: string;
   logoUrl: string | null;
@@ -504,6 +511,7 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
         capacity: club.capacity,
         foundedYear: club.foundedYear,
         mapPoint: getPublicClubMapPoint(club.coordinates),
+        seoIndexable: readSeoIndexable(club),
       };
     }));
   } catch (error) {
@@ -531,6 +539,9 @@ export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
       include: {
         city: {
           select: { name: true, slug: true },
+        },
+        _count: {
+          select: { photos: true },
         },
       },
     });
@@ -582,6 +593,9 @@ export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
       capacity: club.capacity,
       foundedYear: club.foundedYear,
       mapPoint: getPublicClubMapPoint(club.coordinates),
+      seoIndexable: readSeoIndexable(club),
+      localizedContent: (club as { localizedContent?: unknown }).localizedContent ?? null,
+      photoCount: club._count?.photos ?? 0,
     };
   } catch (error) {
     console.error('getClubBySlug error:', error);

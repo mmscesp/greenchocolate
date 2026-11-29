@@ -284,15 +284,15 @@ function buildClubFormValues(club: {
   neighborhood: string;
   addressDisplay: string;
   coordinates: unknown;
-  contactEmail: string;
+  contactEmail: string | null;
   phoneNumber: string | null;
   website: string | null;
   socialMedia: unknown;
   description: string;
   shortDescription: string | null;
-  priceRange: string;
-  capacity: number;
-  foundedYear: number;
+  priceRange: string | null;
+  capacity: number | null;
+  foundedYear: number | null;
   isVerified: boolean;
   isActive: boolean;
   allowsPreRegistration: boolean;
@@ -331,7 +331,7 @@ function buildClubFormValues(club: {
     addressDisplay: club.addressDisplay,
     latitude: String(coordinates.lat ?? ''),
     longitude: String(coordinates.lng ?? ''),
-    contactEmail: club.contactEmail,
+    contactEmail: club.contactEmail ?? '',
     phoneNumber: club.phoneNumber ?? '',
     website: club.website ?? '',
     instagram: socialMedia.instagram ?? '',
@@ -341,8 +341,8 @@ function buildClubFormValues(club: {
     description: club.description,
     shortDescription: club.shortDescription ?? '',
     priceRange: normalizedPriceRange,
-    capacity: String(club.capacity),
-    foundedYear: String(club.foundedYear),
+    capacity: club.capacity == null ? '' : String(club.capacity),
+    foundedYear: club.foundedYear == null ? '' : String(club.foundedYear),
     isVerified: club.isVerified,
     isActive: club.isActive,
     allowsPreRegistration: club.allowsPreRegistration,

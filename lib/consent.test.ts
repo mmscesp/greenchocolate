@@ -6,7 +6,9 @@ import {
   CONSENT_CATEGORIES,
   EXPERIMENT_STORAGE_PREFIX,
   SCROLL_STORAGE_PREFIX,
+  applyStoredGoogleConsent,
   canUseFunctionalStorage,
+  clearConsentSnapshot,
   canUseMarketing,
   canUseMeasurement,
   flushPendingConsentAudits,
@@ -19,6 +21,7 @@ import {
 describe('consent helpers', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    delete window.gtag;
     setConsentSnapshotForTesting(null);
   });
 
@@ -130,5 +133,71 @@ describe('consent helpers', () => {
 
     expect(window.localStorage.getItem(CONSENT_AUDIT_QUEUE_STORAGE_KEY)).toBeNull();
     expect(successfulFetch).toHaveBeenCalledWith('/api/consent', expect.objectContaining({ method: 'POST' }));
+  });
+
+  describe('Google Consent Mode v2 sync', () => {
+    const granted = {
+      necessary: true,
+      functional: false,
+      measurement: true,
+      marketing: false,
+    };
+
+    it('sends analytics_storage granted when measurement consent is saved', () => {
+      const gtag = vi.fn();
+      window.gtag = gtag;
+
+      saveConsentSnapshot(granted);
+
+      expect(gtag).toHaveBeenCalledWith('consent', 'update', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+    });
+
+    it('sends denied and removes GA cookies when measurement consent is revoked', () => {
+      const gtag = vi.fn();
+      window.gtag = gtag;
+      window.dataLayer = [{ event: 'gtag_queue_entry' }];
+      document.cookie = '_ga=GA1.1.123.456; path=/';
+      document.cookie = '_ga_TEST123=GS1.1.789; path=/';
+
+      saveConsentSnapshot({ ...granted, measurement: false });
+
+      expect(gtag).toHaveBeenLastCalledWith('consent', 'update', expect.objectContaining({ analytics_storage: 'denied' }));
+      expect(document.cookie).not.toMatch(/_ga/);
+      // gtag.js holds a reference to dataLayer, so it must not be replaced while GA is loaded.
+      expect(window.dataLayer).toEqual([{ event: 'gtag_queue_entry' }]);
+    });
+
+    it('sends denied when the stored consent is cleared', () => {
+      const gtag = vi.fn();
+      window.gtag = gtag;
+
+      clearConsentSnapshot();
+
+      expect(gtag).toHaveBeenCalledWith('consent', 'update', expect.objectContaining({ analytics_storage: 'denied' }));
+    });
+
+    it('restores the stored choice to gtag on page load', () => {
+      setConsentSnapshotForTesting({
+        version: '2026-05-12',
+        updatedAt: '2026-05-12T00:00:00.000Z',
+        categories: granted,
+      });
+      const gtag = vi.fn();
+      window.gtag = gtag;
+
+      applyStoredGoogleConsent();
+
+      expect(gtag).toHaveBeenCalledWith('consent', 'update', expect.objectContaining({ analytics_storage: 'granted' }));
+    });
+
+    it('is a no-op when GA4 is not configured', () => {
+      expect(() => saveConsentSnapshot(granted)).not.toThrow();
+      expect(window.gtag).toBeUndefined();
+    });
   });
 });

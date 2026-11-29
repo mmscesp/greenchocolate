@@ -23,6 +23,12 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'images.unsplash.com',
       },
+      {
+        // Supabase Storage public bucket for imported club photos (scripts/import-barcelona-directory.ts).
+        protocol: 'https',
+        hostname: '*.supabase.co',
+        pathname: '/storage/v1/object/public/club-photos/**',
+      },
     ],
   },
   async headers() {
@@ -32,7 +38,7 @@ const nextConfig = {
       "base-uri 'self'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      `script-src 'self' 'unsafe-inline' ${isDevelopment ? "'unsafe-eval' " : ''}https://challenges.cloudflare.com`,
+      `script-src 'self' 'unsafe-inline' ${isDevelopment ? "'unsafe-eval' " : ''}https://challenges.cloudflare.com https://www.googletagmanager.com`,
       "style-src 'self' 'unsafe-inline' https:",
       "img-src 'self' data: blob: https:",
       "media-src 'self' data: blob: https:",

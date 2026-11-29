@@ -18,6 +18,32 @@ export interface ClubVideoMediaItem {
 
 export type ClubMediaItem = ClubImageMediaItem | ClubVideoMediaItem;
 
+/** Shape of a `ClubPhoto` row as needed for galleries (select these fields from Prisma). */
+export interface ClubPhotoMediaInput {
+  url: string;
+  altText: string;
+  displayOrder?: number | null;
+  isHero?: boolean | null;
+}
+
+/** ClubPhoto rows -> gallery items: hero first, then displayOrder. Empty/blank URLs are dropped. */
+export function clubPhotosToMediaItems(photos: ClubPhotoMediaInput[] | null | undefined): ClubImageMediaItem[] {
+  if (!photos?.length) {
+    return [];
+  }
+
+  return photos
+    .filter((photo) => typeof photo.url === 'string' && photo.url.trim().length > 0)
+    .map((photo, index) => ({ photo, index }))
+    .sort((a, b) => {
+      const heroDelta = Number(Boolean(b.photo.isHero)) - Number(Boolean(a.photo.isHero));
+      if (heroDelta !== 0) return heroDelta;
+      const orderDelta = (a.photo.displayOrder ?? 0) - (b.photo.displayOrder ?? 0);
+      return orderDelta !== 0 ? orderDelta : a.index - b.index;
+    })
+    .map(({ photo }) => ({ kind: 'image' as const, src: photo.url.trim(), alt: photo.altText }));
+}
+
 const CLUB_MEDIA_BY_SLUG: Record<string, ClubMediaItem[]> = {
   'club-311-barcelona': [
     {
@@ -188,6 +214,8 @@ export function buildClubMediaItems(params: {
   slug: string;
   name: string;
   images?: string[] | null;
+  /** ClubPhoto rows; take precedence over `images` (hard-coded CLUB_MEDIA_BY_SLUG still wins). */
+  photos?: ClubPhotoMediaInput[] | null;
   citySlug?: string | null;
   neighborhood?: string | null;
   district?: string | null;
@@ -197,6 +225,11 @@ export function buildClubMediaItems(params: {
   const configured = CLUB_MEDIA_BY_SLUG[params.slug];
   if (configured) {
     return configured;
+  }
+
+  const photoItems = clubPhotosToMediaItems(params.photos);
+  if (photoItems.length > 0) {
+    return photoItems;
   }
 
   const hasRealImages = Boolean(params.images?.filter(Boolean).length);

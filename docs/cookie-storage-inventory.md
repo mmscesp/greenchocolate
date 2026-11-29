@@ -1,6 +1,6 @@
 # Cookie and Storage Inventory
 
-Date: 2026-05-12
+Date: 2026-05-12 (GA4 / Consent Mode v2 rows added 2026-11-29)
 Scope: SocialClubsMaps cookie consent v1.
 
 SocialClubsMaps is cookie-ready and consent-controlled. This inventory documents storage names, purpose, category, provider, retention, and whether consent is required. It is not legal advice.
@@ -19,12 +19,14 @@ SocialClubsMaps is cookie-ready and consent-controlled. This inventory documents
 | `scm:scroll:*` | SocialClubsMaps | Session storage | Functional | Optional route scroll restoration. | Browser session | Required |
 | `scm.concierge_tools.result` | SocialClubsMaps | Session storage | Functional | Optional concierge result restore during a browser session. | Browser session | Required |
 | `pendingMembershipLead` | SocialClubsMaps | Session/local storage | Necessary | Preserves an explicit membership-flow lead while the user creates or signs into an account. | Cleared after processing or failure | Not required |
-| Google Analytics / GTM | Google | Script/cookie | Measurement | Not currently loaded by this implementation. Future use must be consent-gated. | Vendor controlled | Required |
+| `_ga` | Google Analytics 4 | Cookie | Measurement | Distinguishes visitors for GA4 statistics. Only written after `measurement` consent (Consent Mode `analytics_storage: granted`). | 2 years | Required |
+| `_ga_<ID>` | Google Analytics 4 | Cookie | Measurement | Persists GA4 session state for the property `<ID>` (from `NEXT_PUBLIC_GA_MEASUREMENT_ID`). Only written after `measurement` consent. | 2 years | Required |
+| gtag.js (`googletagmanager.com`) | Google | Script | Measurement | GA4 tag, loaded only when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set. Google Consent Mode v2 defaults (`analytics_storage`, `ad_storage`, `ad_user_data`, `ad_personalization` = denied) are set before the tag loads; without consent Google receives only cookieless pings. | n/a | Required for cookies |
 | Meta / TikTok / ad pixels | Third-party vendors | Script/cookie | Marketing | Not currently loaded by this implementation. Future use must be consent-gated. | Vendor controlled | Required |
 
 Operational rules:
 
-- No optional measurement or marketing script may be loaded outside the consent manager.
+- No optional measurement or marketing script may be loaded outside the consent manager. Exception: GA4 gtag.js loads with Google Consent Mode v2 defaults set to `denied` (no cookies, no identifiers) and is upgraded to `analytics_storage: granted` only when the visitor allows `measurement`; withdrawing consent sends `denied` and deletes `_ga*` cookies.
 - No analytics session id may be created before `measurement` consent.
 - Consent audit writes happen only on consent decisions or changes, not on every page view or click.
 - Rejecting all optional categories must not block site access.

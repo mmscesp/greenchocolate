@@ -1,3 +1,4 @@
+import { getBaseUrl } from '@/lib/seo';
 import { getArticles } from '@/app/actions/articles';
 import { i18n } from '@/lib/i18n-config';
 
@@ -5,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 3600;
 
 export async function GET(): Promise<Response> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://socialclubsmaps.com';
+  const baseUrl = getBaseUrl();
   const publicStaticPaths = [
     '',
     '/clubs',

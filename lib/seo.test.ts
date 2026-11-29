@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildAvailableLanguageAlternates, buildLanguageAlternates, getBaseUrl, toAbsoluteUrl } from '@/lib/seo';
+import { buildAvailableLanguageAlternates, buildLanguageAlternates, buildRestrictedLanguageAlternates, getBaseUrl, toAbsoluteUrl } from '@/lib/seo';
 
 const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
 const originalNodeEnv = process.env.NODE_ENV;
@@ -64,7 +64,7 @@ describe('seo base URL helpers', () => {
       en: 'https://www.socialclubsmaps.com/en/safety-kit',
       fr: 'https://www.socialclubsmaps.com/fr/safety-kit',
       de: 'https://www.socialclubsmaps.com/de/safety-kit',
-      'x-default': 'https://www.socialclubsmaps.com/es/safety-kit',
+      'x-default': 'https://www.socialclubsmaps.com/en/safety-kit',
     });
   });
 
@@ -75,7 +75,26 @@ describe('seo base URL helpers', () => {
     expect(buildAvailableLanguageAlternates('/editorial/example', ['en', 'es'])).toEqual({
       es: 'https://www.socialclubsmaps.com/es/editorial/example',
       en: 'https://www.socialclubsmaps.com/en/editorial/example',
-      'x-default': 'https://www.socialclubsmaps.com/es/editorial/example',
+      'x-default': 'https://www.socialclubsmaps.com/en/editorial/example',
+    });
+  });
+
+  it('collapses apex / http variants of the production domain to the canonical www host', () => {
+    process.env.NODE_ENV = 'development';
+    process.env.NEXT_PUBLIC_APP_URL = 'https://socialclubsmaps.com';
+    expect(getBaseUrl()).toBe('https://www.socialclubsmaps.com');
+    process.env.NEXT_PUBLIC_APP_URL = 'http://www.socialclubsmaps.com/';
+    expect(getBaseUrl()).toBe('https://www.socialclubsmaps.com');
+  });
+
+  it('builds restricted hreflang alternates with x-default on en', () => {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    process.env.NODE_ENV = 'production';
+
+    expect(buildRestrictedLanguageAlternates('/clubs/club-311-barcelona', ['en', 'es'])).toEqual({
+      es: 'https://www.socialclubsmaps.com/es/clubs/club-311-barcelona',
+      en: 'https://www.socialclubsmaps.com/en/clubs/club-311-barcelona',
+      'x-default': 'https://www.socialclubsmaps.com/en/clubs/club-311-barcelona',
     });
   });
 });

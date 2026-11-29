@@ -77,7 +77,16 @@ export function VerificationStandard() {
               ))}
             </div>
 
-            <div className="mt-12 md:mt-16 pt-8 border-t border-white/5">
+            <div className="mt-12 md:mt-16 pt-8 border-t border-white/5 flex flex-col items-start gap-5">
+              <Link
+                href={`/${language}/spain/barcelona/best-cannabis-clubs`}
+                className="group/ranked inline-flex items-center gap-4 text-xs font-bold text-brand uppercase tracking-[0.2em] transition-all hover:text-white"
+              >
+                <span>{t('directory.ranked.home_link')}</span>
+                <div className="w-8 h-[1px] bg-brand/40 group-hover/ranked:bg-white group-hover/ranked:w-12 transition-all duration-300 relative">
+                   <ArrowRight className="absolute -right-1 -top-[5px] w-3 h-3 transform translate-x-0 group-hover/ranked:translate-x-1 transition-transform" />
+                </div>
+              </Link>
               <Link
                 href={`/${language}/spain/barcelona/clubs`}
                 className="group/link inline-flex items-center gap-4 text-xs font-bold text-white uppercase tracking-[0.2em] transition-all hover:text-brand"

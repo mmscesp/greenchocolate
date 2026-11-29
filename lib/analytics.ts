@@ -8,7 +8,19 @@ let analyticsContext: AnalyticsPayload = {};
 declare global {
   interface Window {
     dataLayer?: Array<Record<string, unknown>>;
+    gtag?: (...args: unknown[]) => void;
   }
+}
+
+function toGtagParams(payload: Record<string, unknown>): Record<string, string | number | boolean> {
+  const params: Record<string, string | number | boolean> = {};
+  for (const [key, value] of Object.entries(payload)) {
+    if (key === 'event' || key === 'timestamp' || key === 'session_id') continue;
+    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      params[key] = value;
+    }
+  }
+  return params;
 }
 
 export function trackEvent(event: string, payload: AnalyticsPayload = {}): void {
@@ -30,6 +42,11 @@ export function trackEvent(event: string, payload: AnalyticsPayload = {}): void 
 
   if (window.dataLayer) {
     window.dataLayer.push(eventPayload);
+  }
+
+  // GA4 (gtag.js) when configured; consent-gated above, Consent Mode handles storage.
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', event, toGtagParams(eventPayload));
   }
 
   window.dispatchEvent(
