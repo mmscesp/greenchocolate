@@ -3,9 +3,9 @@ command = "npm run build"
 
 [build.environment]
 NEXT_TELEMETRY_DISABLED = "1"
-# Sender display names are public branding strings and appear in site content.
+# Sender display names and the GTM / GA IDs are public by design (they ship in page HTML).
 # Exclude these keys from secret-value matching to avoid false-positive build failures.
-SECRETS_SCAN_OMIT_KEYS = "BREVO_SENDER_NAME,RESEND_SENDER_NAME"
+SECRETS_SCAN_OMIT_KEYS = "BREVO_SENDER_NAME,RESEND_SENDER_NAME,NEXT_PUBLIC_GTM_ID,NEXT_PUBLIC_GA_MEASUREMENT_ID"
 
 # Canonical host: every apex / plain-http variant goes to https://www.socialclubsmaps.com
 # in ONE 301 hop (path preserved). proxy.ts repeats this as a fallback.
