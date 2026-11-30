@@ -6,6 +6,7 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { isLocale } from '@/lib/i18n-config';
 import { getCanonicalHostRedirectUrl, getLocale } from '@/lib/request-routing';
+import { isBlockedBot } from '@/lib/bots';
 
 function getLocaleFromPathname(pathname: string): string | null {
   const firstSegment = pathname.split('/')[1];
@@ -17,6 +18,11 @@ function getLocaleFromPathname(pathname: string): string | null {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Bandwidth scrapers that ignore robots.txt get a cheap 403 before any other work.
+  if (isBlockedBot(request.headers.get('user-agent'))) {
+    return new NextResponse('Forbidden', { status: 403, headers: { 'Cache-Control': 'public, max-age=86400' } });
+  }
 
   // Canonical host: apex / http → https://www in a single 301 (locale added in the same hop).
   const canonicalHostRedirect = getCanonicalHostRedirectUrl(request);

@@ -30,22 +30,22 @@ export async function generateMetadata({
 
   const metadataByLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Guías y Recursos de Cannabis Social Clubs en España | SocialClubsMaps',
+      title: 'Guías y Recursos de Cannabis Social Clubs en España',
       description:
         'Guías expertas sobre legalidad, etiqueta, seguridad y cultura de cannabis social clubs en España.',
     },
     en: {
-      title: 'Cannabis Social Club Guides for Spain | SocialClubsMaps',
+      title: 'Cannabis Social Club Guides for Spain',
       description:
         'Legal, safety, etiquette, and city intelligence guides for understanding cannabis social clubs in Spain without relying on shortcut advice.',
     },
     fr: {
-      title: 'Guides et Ressources des Clubs Sociaux Cannabis en Espagne | SocialClubsMaps',
+      title: 'Guides et Ressources des Clubs Sociaux Cannabis en Espagne',
       description:
         'Guides experts sur la conformité légale, l étiquette, la sécurité et la culture des clubs sociaux cannabis en Espagne.',
     },
     de: {
-      title: 'Cannabis Social Club Guides und Ressourcen in Spanien | SocialClubsMaps',
+      title: 'Cannabis Social Club Guides und Ressourcen in Spanien',
       description:
         'Expertenleitfäden zu Legalität, Etikette, Sicherheit und Clubkultur rund um Cannabis Social Clubs in Spanien.',
     },

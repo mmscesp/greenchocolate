@@ -16,22 +16,22 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   }
   const metadataByLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'El Safety Kit de España - Descarga gratis | SocialClubsMaps',
+      title: 'El Safety Kit de España - Descarga gratis',
       description:
         'Guia gratuita para viajeros que visitan Cannabis Social Clubs en España. Limites legales, senales de estafa, etiqueta de primera visita y numeros de emergencia.',
     },
     en: {
-      title: 'Free Spain Safety Kit for Cannabis Social Club Visitors | SocialClubsMaps',
+      title: 'Free Spain Safety Kit for Cannabis Social Club Visitors',
       description:
         'Free guide for adults researching Cannabis Social Clubs in Spain. Legal lines, scam red flags, first-visit etiquette, and emergency numbers.',
     },
     fr: {
-      title: 'Le Safety Kit pour l Espagne - Telechargement gratuit | SocialClubsMaps',
+      title: 'Le Safety Kit pour l Espagne - Telechargement gratuit',
       description:
         'Guide gratuit pour les voyageurs qui visitent des Cannabis Social Clubs en Espagne. Cadre legal, signaux d arnaque, etiquette de premiere visite et numeros d urgence.',
     },
     de: {
-      title: 'Das Spanien Safety Kit - Kostenloser Download | SocialClubsMaps',
+      title: 'Das Spanien Safety Kit - Kostenloser Download',
       description:
         'Kostenloser Leitfaden fur Reisende zu Cannabis Social Clubs in Spanien. Rechtliche Grenzen, Betrugswarnzeichen, Erstbesuchs-Etikette und Notfallnummern.',
     },

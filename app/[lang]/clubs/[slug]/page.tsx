@@ -76,7 +76,7 @@ export async function generateMetadata({ params }: ClubPageProps): Promise<Metad
 
   if (!clubDetail) {
     return {
-      title: `${t('clubs.detail.not_found_title')} | SocialClubsMaps`,
+      title: `${t('clubs.detail.not_found_title')}`,
       description: t('clubs.detail.not_found_description'),
     };
   }

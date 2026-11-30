@@ -18,22 +18,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Política de Cookies | SocialClubsMaps',
+      title: 'Política de Cookies',
       description:
         'Consulta qué cookies utiliza SocialClubsMaps, para qué se usan y cómo gestionar tus preferencias.',
     },
     en: {
-      title: 'Cookie Policy | SocialClubsMaps',
+      title: 'Cookie Policy',
       description:
         'Learn which cookies SocialClubsMaps uses, why they are used, and how to manage your preferences.',
     },
     fr: {
-      title: 'Politique de Cookies | SocialClubsMaps',
+      title: 'Politique de Cookies',
       description:
         'Découvrez les cookies utilisés par SocialClubsMaps, leur finalité et la gestion de vos préférences.',
     },
     de: {
-      title: 'Cookie-Richtlinie | SocialClubsMaps',
+      title: 'Cookie-Richtlinie',
       description:
         'Erfahre, welche Cookies SocialClubsMaps nutzt, zu welchem Zweck und wie du Präferenzen verwaltest.',
     },

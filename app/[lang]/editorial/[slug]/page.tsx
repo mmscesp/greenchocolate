@@ -61,7 +61,11 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   const modifiedDate = article.updatedAt || article.lastReviewed || article.lastVerified || article.publishedAt || undefined;
 
   return {
-    title: article.metaTitle || article.title,
+    // Long article titles already carry the keyword; skip the brand suffix so Google doesn't truncate them.
+    title: (() => {
+      const base = article.metaTitle || article.title;
+      return base.length > 42 ? { absolute: base } : base;
+    })(),
     description: article.metaDescription || article.excerpt,
     alternates: {
       canonical: canonicalUrl,

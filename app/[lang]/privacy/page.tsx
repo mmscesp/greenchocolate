@@ -18,22 +18,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Política de Privacidad | SocialClubsMaps',
+      title: 'Política de Privacidad',
       description:
         'Consulta cómo SocialClubsMaps recopila, procesa y protege datos personales en la plataforma.',
     },
     en: {
-      title: 'Privacy Policy | SocialClubsMaps',
+      title: 'Privacy Policy',
       description:
         'Review how SocialClubsMaps collects, processes, and protects personal data across the platform.',
     },
     fr: {
-      title: 'Politique de Confidentialité | SocialClubsMaps',
+      title: 'Politique de Confidentialité',
       description:
         'Consultez comment SocialClubsMaps collecte, traite et protège les données personnelles sur la plateforme.',
     },
     de: {
-      title: 'Datenschutzerklärung | SocialClubsMaps',
+      title: 'Datenschutzerklärung',
       description:
         'Erfahre, wie SocialClubsMaps personenbezogene Daten auf der Plattform erhebt, verarbeitet und schützt.',
     },

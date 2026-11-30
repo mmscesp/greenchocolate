@@ -22,22 +22,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Contacto | SocialClubsMaps',
+      title: 'Contacto',
       description:
         'Contacta con el equipo de SocialClubsMaps para soporte, correcciones de listados y consultas editoriales.',
     },
     en: {
-      title: 'Contact | SocialClubsMaps',
+      title: 'Contact',
       description:
         'Contact the SocialClubsMaps team for support, listing corrections, and editorial questions.',
     },
     fr: {
-      title: 'Contact | SocialClubsMaps',
+      title: 'Contact',
       description:
         'Contactez l équipe SocialClubsMaps pour le support, les corrections de fiches et les questions éditoriales.',
     },
     de: {
-      title: 'Kontakt | SocialClubsMaps',
+      title: 'Kontakt',
       description:
         'Kontaktiere das SocialClubsMaps-Team für Support, Korrekturen von Einträgen und redaktionelle Fragen.',
     },

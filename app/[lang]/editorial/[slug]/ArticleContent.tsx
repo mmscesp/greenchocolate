@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useReducedMotion, useScroll, useSpring } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -25,9 +24,8 @@ interface ArticleContentProps {
 
 export default function ArticleContent({ article, relatedArticles = [] }: ArticleContentProps) {
   const { t, language } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+  // Reading progress bar: scaled from the (rAF-throttled) scroll handler below; CSS eases it.
+  const progressRef = useRef<HTMLDivElement | null>(null);
   const [showStickyCTA, setShowStickyCTA] = useState(false);
 
   const articleHeroImage = getArticleCardImage({
@@ -54,11 +52,15 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
 
       frameId = window.requestAnimationFrame(() => {
         setShowStickyCTA(window.scrollY > 500);
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+        if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
         frameId = 0;
       });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll();
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
@@ -72,22 +74,19 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
     <div className="min-h-screen bg-bg-base text-white relative overflow-hidden">
       <ArticleViewTracker articleSlug={article.slug} locale={language} category={article.category} />
       {/* Reading Progress Bar */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-brand z-[60] origin-left"
-        style={{ scaleX }}
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="fixed top-0 left-0 right-0 h-1 bg-brand z-[60] origin-left transition-transform duration-150 ease-out"
+        style={{ transform: 'scaleX(0)' }}
       />
 
-      {/* Sticky CTA Banner */}
-      {/* [motion] */}
-      <motion.div
-        initial={shouldReduceMotion ? { opacity: 0 } : { y: 100, opacity: 0 }}
-        animate={
-          shouldReduceMotion
-            ? { opacity: showStickyCTA ? 1 : 0 }
-            : { y: showStickyCTA ? 0 : 100, opacity: showStickyCTA ? 1 : 0 }
-        }
-        transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-        className="fixed inset-x-0 bottom-action-safe z-[var(--z-bottom-action)] p-4 bg-bg-base/90 backdrop-blur-md border border-white/10 sm:border-x-0 sm:border-b-0"
+      {/* Sticky CTA Banner (CSS transition; reduced motion handled globally) */}
+      <div
+        aria-hidden={!showStickyCTA}
+        className={`fixed inset-x-0 bottom-action-safe z-[var(--z-bottom-action)] p-4 bg-bg-base/90 backdrop-blur-md border border-white/10 sm:border-x-0 sm:border-b-0 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.25,0.1,0.25,1)] ${
+          showStickyCTA ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-[100px] opacity-0'
+        }`}
       >
         <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-white font-bold hidden sm:block">{t('article.sticky_cta.desktop')}</p>
@@ -101,7 +100,7 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
             </Link>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* Background Effects - subtle */}
       <div className="absolute inset-0 pointer-events-none">
@@ -192,13 +191,7 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                 </aside>
               ) : null}
 
-              {/* [motion] */}
-              <motion.div
-                initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-                whileInView={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
-              >
+              <div>
                 {/* Regulatory Box */}
                 <div className="mb-12 p-8 bg-brand/5 rounded-3xl border border-brand/20 relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-5">
@@ -212,7 +205,7 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                   {article.excerpt}
                 </p>
               </div>
-              </motion.div>
+              </div>
 
               {/* Content Render */}
               <div className="max-w-none border-t border-white/5 pt-10">
@@ -316,24 +309,10 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
         {/* Related Articles */}
         {relatedArticles.length > 0 && (
           <div className="mt-32 pt-20 border-t border-white/5">
-            {/* [motion] */}
-            <motion.h2
-              className="text-3xl font-black text-white mb-12 tracking-tight uppercase font-serif"
-              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
-              whileInView={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-            >
+            <h2 className="text-3xl font-black text-white mb-12 tracking-tight uppercase font-serif">
               {t('blog.related_articles')}
-            </motion.h2>
-            {/* [motion] */}
-            <motion.div
-              variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true }}
-              className="grid grid-cols-1 md:grid-cols-3 gap-8"
-            >
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {relatedArticles.map((related) => {
                 const relatedImage = getArticleCardImage({
                   heroImage: related.heroImage,
@@ -342,19 +321,9 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                 });
 
                 return (
-                <motion.div
+                <div
                   key={related.id}
-                  variants={{
-                    hidden: shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 },
-                    show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: 'easeOut' } },
-                  }}
-                  whileHover={
-                    shouldReduceMotion
-                      ? undefined
-                      : { y: -3, boxShadow: '0 8px 30px rgba(0,0,0,0.10)' }
-                  }
-                  transition={{ duration: 0.2 }}
-                  style={{ willChange: shouldReduceMotion ? undefined : 'transform' }}
+                  className="transition-[transform,box-shadow] duration-200 hover:-translate-y-[3px] hover:shadow-[0_8px_30px_rgba(0,0,0,0.10)] motion-reduce:hover:translate-y-0"
                 >
                   <Link href={`/${language}/editorial/${related.slug}`}>
                     <article className="group cursor-pointer relative">
@@ -383,10 +352,10 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                     </div>
                     </article>
                   </Link>
-                </motion.div>
+                </div>
                 );
               })}
-            </motion.div>
+            </div>
           </div>
         )}
       </div>

@@ -38,10 +38,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   }
 
   const titles: Record<string, string> = {
-    en: 'Cannabis Clubs in Barcelona: Map & Directory | SocialClubsMaps',
-    es: 'Clubs cannábicos en Barcelona: mapa y directorio | SocialClubsMaps',
-    fr: 'Cannabis clubs à Barcelone : carte et annuaire | SocialClubsMaps',
-    de: 'Cannabis Clubs in Barcelona: Karte & Verzeichnis | SocialClubsMaps',
+    en: 'Barcelona Cannabis Clubs: Map & Directory | SocialClubsMaps',
+    es: 'Clubs cannábicos en Barcelona: mapa y directorio | SCM',
+    fr: 'Cannabis clubs à Barcelone : carte et annuaire | SCM',
+    de: 'Cannabis Clubs in Barcelona: Karte & Verzeichnis | SCM',
   };
 
   const descriptions: Record<string, string> = {

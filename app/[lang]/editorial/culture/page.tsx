@@ -22,22 +22,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Cultura Cannabis y CSC en España | SocialClubsMaps',
+      title: 'Cultura Cannabis y CSC en España',
       description:
         'Explora historia, cultura local y contexto social de los cannabis social clubs en España.',
     },
     en: {
-      title: 'Cannabis Social Club Culture in Spain | SocialClubsMaps',
+      title: 'Cannabis Social Club Culture in Spain',
       description:
         'Explore the history, social context, and local culture around cannabis social clubs in Spain.',
     },
     fr: {
-      title: 'Culture des Clubs Sociaux Cannabis en Espagne | SocialClubsMaps',
+      title: 'Culture des Clubs Sociaux Cannabis en Espagne',
       description:
         'Explorez l histoire, le contexte social et la culture locale des clubs sociaux cannabis en Espagne.',
     },
     de: {
-      title: 'Cannabis-Social-Club-Kultur in Spanien | SocialClubsMaps',
+      title: 'Cannabis-Social-Club-Kultur in Spanien',
       description:
         'Entdecke Geschichte, sozialen Kontext und lokale Kultur rund um Cannabis Social Clubs in Spanien.',
     },

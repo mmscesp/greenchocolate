@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: ClubsPageProps): Promise<Meta
   }
 
   return {
-    title: 'Barcelona Club Directory | SocialClubsMaps',
+    title: 'Barcelona Club Directory',
     description: 'Redirecting to the canonical Barcelona cannabis social club directory.',
     ...buildNoIndexFollowMetadata(),
   };

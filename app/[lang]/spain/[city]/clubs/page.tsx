@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getCityBySlug } from '@/app/actions/cities';
-import { getClubs } from '@/app/actions/clubs';
+import { getClubs, type ClubCard } from '@/app/actions/clubs';
 import ClubsPageClient from '@/app/[lang]/clubs/ClubsPageClient';
 import { JsonLd } from '@/components/JsonLd';
 import { getDictionary } from '@/lib/dictionary';
@@ -69,6 +69,23 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * The directory hydrates with every club of the city, so only the fields its client components
+ * read are serialised (the long description, SEO meta copy and legacy image lists are server-only
+ * here, and the card tagline is kept for the page locale only).
+ */
+function toDirectoryClientClub(club: ClubCard, lang: string): ClubCard {
+  const tagline = (isLocale(lang) ? club.taglines?.[lang] : undefined) ?? club.taglines?.en;
+  return {
+    ...club,
+    description: '',
+    metaTitle: null,
+    metaDescription: null,
+    images: [],
+    taglines: tagline ? { [isLocale(lang) ? lang : 'en']: tagline } : {},
+  };
+}
+
 export default async function CityClubsPage({ params }: PageProps) {
   const { lang, city } = await params;
   const dictionary = await getDictionary(lang as Locale);
@@ -133,7 +150,7 @@ export default async function CityClubsPage({ params }: PageProps) {
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={itemListJsonLd} />
       <ClubsPageClient
-        initialClubs={clubs}
+        initialClubs={clubs.map((club) => toDirectoryClientClub(club, lang))}
         neighborhoods={neighborhoods}
         amenities={amenities}
         vibes={vibes}

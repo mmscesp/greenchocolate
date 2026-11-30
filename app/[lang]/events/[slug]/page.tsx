@@ -29,7 +29,7 @@ export async function generateMetadata({
   const event = await getEventBySlug(slug, lang);
   if (!event) {
     return {
-      title: 'Event Not Found | SocialClubsMaps',
+      title: 'Event Not Found',
       robots: {
         index: false,
         follow: false,
@@ -38,7 +38,7 @@ export async function generateMetadata({
   }
 
   const displayTitle = event.articleTitle || event.name;
-  const title = `${displayTitle} | Events | SocialClubsMaps`;
+  const title = `${displayTitle} | Events`;
   const description = event.description;
   const canonical = toAbsoluteUrl(`/${lang}/events/${event.slug}`);
   const eventImage =

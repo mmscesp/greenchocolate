@@ -31,7 +31,7 @@ export async function generateMetadata({
     ...buildLocalizedMetadata({
       lang,
       path: `/spain/${city}/guides`,
-      title: `${cityName} Cannabis Guides | SocialClubsMaps`,
+      title: `${cityName} Cannabis Guides`,
       description: cityPolicy.index
         ? `Local cannabis social club guides for ${cityName}: legal basics, etiquette, safety tips, and practical first-visit guidance.`
         : 'City guide archive for future cannabis social club research. This page is not indexed until SCM has verified city depth.',
@@ -119,7 +119,7 @@ export default async function CityGuidesPage({ params }: PageProps) {
               className="animate-in fade-in slide-in-from-bottom-2 duration-500"
             >
               <Link
-                href={`/${lang}/spain/${city}/guides/${guide.slug}`}
+                href={`/${lang}/editorial/${guide.slug}`}
                 className="group block rounded-2xl border bg-card p-6 hover:border-primary/50 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300 h-full"
               >
                 <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

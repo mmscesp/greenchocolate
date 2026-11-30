@@ -22,22 +22,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Guías Legales de Cannabis Social Clubs en España | SocialClubsMaps',
+      title: 'Guías Legales de Cannabis Social Clubs en España',
       description:
         'Entiende el marco legal de cannabis social clubs en España con guías prácticas y actualizadas.',
     },
     en: {
-      title: 'Legal Guides for Cannabis Social Clubs in Spain | SocialClubsMaps',
+      title: 'Legal Guides for Cannabis Social Clubs in Spain',
       description:
         'Understand the legal framework for cannabis social clubs in Spain with practical, up-to-date guides.',
     },
     fr: {
-      title: 'Guides Juridiques des Clubs Sociaux Cannabis en Espagne | SocialClubsMaps',
+      title: 'Guides Juridiques des Clubs Sociaux Cannabis en Espagne',
       description:
         'Comprenez le cadre juridique des clubs sociaux cannabis en Espagne grâce à des guides pratiques et à jour.',
     },
     de: {
-      title: 'Rechtsleitfäden für Cannabis Social Clubs in Spanien | SocialClubsMaps',
+      title: 'Rechtsleitfäden für Cannabis Social Clubs in Spanien',
       description:
         'Verstehe den rechtlichen Rahmen von Cannabis Social Clubs in Spanien mit praxisnahen, aktuellen Guides.',
     },

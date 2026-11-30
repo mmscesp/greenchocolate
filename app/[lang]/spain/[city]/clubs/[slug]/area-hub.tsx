@@ -61,7 +61,7 @@ async function loadAreaHub(city: string, slug: string) {
 
 export async function buildAreaHubMetadata(lang: Locale, city: string, slug: string): Promise<Metadata> {
   const hub = await loadAreaHub(city, slug);
-  if (!hub) return { title: 'Not Found | SocialClubsMaps', ...buildNoIndexFollowMetadata() };
+  if (!hub) return { title: 'Not Found', ...buildNoIndexFollowMetadata() };
 
   const input = { inPhrase: hub.config.inPhrase[lang], count: hub.selection.length, year: hub.year, checkedAt: hub.checkedAt };
   const title = buildAreaHubTitle(lang, input);

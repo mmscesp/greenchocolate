@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useReducedMotion } from 'framer-motion';
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/directory/use-media-query';
 import { LocateFixed, Maximize2, Minus, Plus } from 'lucide-react';
 import type { Map as MapLibreMap, Marker as MapLibreMarker } from 'maplibre-gl';
+// Only this component renders a live MapLibre map, so its stylesheet ships with it (not site-wide).
+import 'maplibre-gl/dist/maplibre-gl.css';
 import type { ClubCard } from '@/app/actions/clubs';
 import { ClubLogo, hueFor, monogram } from '@/components/directory/ClubLogo';
 import { ClubMeta, TrustMark, ds, type MetaItem } from '@/components/directory/ui';
@@ -110,7 +112,10 @@ function isCoarsePointer(): boolean {
 function getPinInnerMarkup(club: ClubCard, rank: number | null | undefined, isFocus: boolean): string {
   const logo = club.logoUrl?.trim();
   if (logo) {
-    return `<img src="${escapeHtml(logo)}" alt="" loading="lazy" decoding="async" draggable="false" />`;
+    // Pins are ~40px: serve a 96px variant through the (year-cached) Next image optimiser instead of the
+    // 512px source tile, which cuts pin bytes ~10x and keeps Supabase egress off the hot path.
+    const src = `/_next/image?url=${encodeURIComponent(logo)}&w=96&q=75`;
+    return `<img src="${escapeHtml(src)}" alt="" loading="lazy" decoding="async" draggable="false" />`;
   }
   if (rank && !isFocus) {
     return `<span class="scm-map-marker-rank">${rank}</span>`;
@@ -358,7 +363,7 @@ export default function ClubDirectoryMap({
     const value = t(key);
     return value === key ? fallback : value;
   }, [t]);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const rootRef = useRef<HTMLElement | null>(null);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);

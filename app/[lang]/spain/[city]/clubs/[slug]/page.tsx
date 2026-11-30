@@ -37,12 +37,12 @@ export async function generateMetadata({
   const club = await getClubBySlug(slug);
   if (!club) {
     return {
-      title: 'Club Not Found | SocialClubsMaps',
+      title: 'Club Not Found',
       ...buildNoIndexFollowMetadata(),
     };
   }
 
-  const title = `${club.name} | SocialClubsMaps`;
+  const title = `${club.name}`;
   const description =
     club.shortDescription || `Discover ${club.name} and continue to the full verified profile.`;
 

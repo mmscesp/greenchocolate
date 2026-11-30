@@ -22,22 +22,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Etiqueta en Cannabis Social Clubs | SocialClubsMaps',
+      title: 'Etiqueta en Cannabis Social Clubs',
       description:
         'Aprende normas de respeto, convivencia y comportamiento para una primera visita segura y responsable.',
     },
     en: {
-      title: 'Cannabis Social Club Etiquette Guides | SocialClubsMaps',
+      title: 'Cannabis Social Club Etiquette Guides',
       description:
         'Learn respectful, practical etiquette for first visits and everyday member interactions in cannabis social clubs.',
     },
     fr: {
-      title: 'Guides d Étiquette des Clubs Sociaux Cannabis | SocialClubsMaps',
+      title: 'Guides d Étiquette des Clubs Sociaux Cannabis',
       description:
         'Apprenez les règles de respect et de convivialité pour une première visite sûre et responsable.',
     },
     de: {
-      title: 'Etikette-Guides für Cannabis Social Clubs | SocialClubsMaps',
+      title: 'Etikette-Guides für Cannabis Social Clubs',
       description:
         'Lerne respektvolle Verhaltensregeln für Erstbesuche und den Alltag in Cannabis Social Clubs.',
     },

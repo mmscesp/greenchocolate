@@ -45,10 +45,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const cityName = cityNames[citySlug]?.[lang] || cityNames[citySlug]?.en || citySlug;
 
   const titles: Record<string, string> = {
-    es: `Cannabis Social Clubs en ${cityName} | Directorio Verificado | SocialClubsMaps`,
-    en: `Cannabis Social Clubs in ${cityName} | Club Directory | SocialClubsMaps`,
-    fr: `Clubs Sociaux Cannabis à ${cityName} | Annuaire Vérifié | SocialClubsMaps`,
-    de: `Cannabis Social Clubs in ${cityName} | Verifiziertes Verzeichnis | SocialClubsMaps`,
+    es: `Cannabis Social Clubs en ${cityName} | Directorio Verificado`,
+    en: `Cannabis Social Clubs in ${cityName} | Club Directory`,
+    fr: `Clubs Sociaux Cannabis à ${cityName} | Annuaire Vérifié`,
+    de: `Cannabis Social Clubs in ${cityName} | Verifiziertes Verzeichnis`,
   };
 
   const descriptions: Record<string, string> = {

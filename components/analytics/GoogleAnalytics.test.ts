@@ -63,3 +63,35 @@ describe('GA4 bootstrap', () => {
     ]);
   });
 });
+
+describe('GTM container', () => {
+  const originalGtm = process.env.NEXT_PUBLIC_GTM_ID;
+  afterEach(() => {
+    if (originalGtm === undefined) delete process.env.NEXT_PUBLIC_GTM_ID;
+    else process.env.NEXT_PUBLIC_GTM_ID = originalGtm;
+    window.localStorage.clear();
+    delete window.gtag;
+    window.dataLayer = [];
+  });
+
+  it('accepts only well-formed container ids', async () => {
+    const { getGtmContainerId } = await import('@/components/analytics/GoogleAnalytics');
+    delete process.env.NEXT_PUBLIC_GTM_ID;
+    expect(getGtmContainerId()).toBeNull();
+    process.env.NEXT_PUBLIC_GTM_ID = "GTM-ABC');alert(1);//";
+    expect(getGtmContainerId()).toBeNull();
+    process.env.NEXT_PUBLIC_GTM_ID = 'gtm-55br2h3l';
+    expect(getGtmContainerId()).toBe('GTM-55BR2H3L');
+  });
+
+  it('queues consent default first and gtm.start last, without a GA4 config when only GTM is set', () => {
+    new Function(buildGtagBootstrapScript(null, 'GTM-55BR2H3L'))();
+    const entries = window.dataLayer ?? [];
+    const first = Array.from(entries[0] as unknown as ArrayLike<unknown>);
+    expect(first.slice(0, 2)).toEqual(['consent', 'default']);
+    const last = entries[entries.length - 1] as Record<string, unknown>;
+    expect(last.event).toBe('gtm.js');
+    const hasConfig = entries.some((e) => Array.isArray(Array.from(e as unknown as ArrayLike<unknown>)) && Array.from(e as unknown as ArrayLike<unknown>)[0] === 'config');
+    expect(hasConfig).toBe(false);
+  });
+});

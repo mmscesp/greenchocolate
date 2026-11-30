@@ -22,22 +22,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Seguridad y Reducción de Riesgos en CSC | SocialClubsMaps',
+      title: 'Seguridad y Reducción de Riesgos en CSC',
       description:
         'Guías de seguridad y reducción de riesgos para consumo responsable en cannabis social clubs de España.',
     },
     en: {
-      title: 'CSC Safety and Harm Reduction Guides | SocialClubsMaps',
+      title: 'CSC Safety and Harm Reduction Guides',
       description:
         'Practical harm-reduction and safety guidance for responsible cannabis use in social clubs across Spain.',
     },
     fr: {
-      title: 'Sécurité et Réduction des Risques en CSC | SocialClubsMaps',
+      title: 'Sécurité et Réduction des Risques en CSC',
       description:
         'Guides de sécurité et de réduction des risques pour un usage responsable dans les clubs sociaux cannabis.',
     },
     de: {
-      title: 'Sicherheit und Harm Reduction in CSC | SocialClubsMaps',
+      title: 'Sicherheit und Harm Reduction in CSC',
       description:
         'Praxisnahe Sicherheits- und Harm-Reduction-Guides für verantwortungsvollen Konsum in Spaniens CSC.',
     },

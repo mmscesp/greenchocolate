@@ -10,10 +10,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   }
 
   const titles: Record<string, string> = {
-    es: 'Cannabis Social Clubs en España: guía legal y de seguridad | SocialClubsMaps',
-    en: 'Cannabis Social Clubs in Spain: Legal and Safety Guide | SocialClubsMaps',
-    fr: 'Cannabis Social Clubs en Espagne : guide légal et sécurité | SocialClubsMaps',
-    de: 'Cannabis Social Clubs in Spanien: Rechts- und Sicherheitsguide | SocialClubsMaps',
+    es: 'Clubs cannábicos en España: guía legal',
+    en: 'Spain Cannabis Clubs: Legal & Safety Guide',
+    fr: 'Clubs cannabis en Espagne : guide légal',
+    de: 'Cannabis Clubs in Spanien: Rechtsguide',
   };
 
   const descriptions: Record<string, string> = {
