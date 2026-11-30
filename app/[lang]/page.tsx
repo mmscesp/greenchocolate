@@ -1,8 +1,9 @@
 import { Metadata } from 'next';
 import { getClubs } from '@/app/actions/clubs';
-import type { DirectoryMapPin } from '@/components/directory/DirectoryMap';
 import { toRankedTeaserItems } from '@/components/directory/RankedTeaser';
 import DirectoryHome from '@/components/home/DirectoryHome';
+import DictionaryScope from '@/components/i18n/DictionaryScope';
+import { ROUTE_DICTIONARY_PREFIXES } from '@/lib/client-dictionary';
 import type { DistrictMapItem } from '@/components/home/DistrictMap';
 import { getDictionary } from '@/lib/dictionary';
 import { getRankedClubs } from '@/lib/directory/directory-data';
@@ -65,25 +66,6 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   };
 }
 
-function toPin(club: Awaited<ReturnType<typeof getClubs>>[number]): DirectoryMapPin | null {
-  if (!club.mapPoint) return null;
-  return {
-    id: club.id,
-    slug: club.slug,
-    name: club.name,
-    neighborhood: club.neighborhood,
-    district: club.district,
-    cityName: club.cityName,
-    citySlug: club.citySlug,
-    images: [],
-    isVerified: club.isVerified,
-    verificationStatus: club.verificationStatus,
-    listingTier: club.listingTier,
-    mapPoint: club.mapPoint,
-    logoUrl: club.logoUrl,
-  };
-}
-
 export default async function HomePage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang: rawLang } = await params;
   const lang: Locale = isLocale(rawLang) ? rawLang : 'en';
@@ -119,15 +101,14 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
     countUnit: district.count === 1 ? t('home.directory.club_one') : t('home.directory.club_many'),
     cta: t('home.directory.district_cta', { area: district.name }),
   }));
-  const pins = clubs.map(toPin).filter((pin): pin is DirectoryMapPin => pin !== null);
   const dots = clubs.flatMap((club) => (club.mapPoint ? [projectDot(club.mapPoint)] : []));
 
   return (
+    <DictionaryScope lang={lang} prefixes={ROUTE_DICTIONARY_PREFIXES.home}>
     <DirectoryHome
       lang={lang}
       t={t}
       clubCount={clubs.length}
-      pins={pins}
       tour={buildHeroTour(picks, clubs)}
       heroPoster={HERO_POSTER}
       picks={picks}
@@ -142,5 +123,6 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         safetyKit: `/${lang}/safety-kit`,
       }}
     />
+    </DictionaryScope>
   );
 }

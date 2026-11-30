@@ -17,7 +17,6 @@ const DirectoryMap = dynamic(() => import('@/components/directory/DirectoryMap')
 
 interface HomeMapPreviewProps {
   lang: string;
-  pins: DirectoryMapPin[];
   /** Clubs the camera visits, in order (SCM Verified pick first). */
   tour: HomeTourStop[];
   labels: { verified: string; rank: string };
@@ -41,7 +40,7 @@ function prefersLightweight(): boolean {
  * slow camera tour of the top picks: the camera glides to each club, its logo pin lights up and a
  * caption names it. Loaded after first paint; static backdrop until then. Reduced motion: no tour.
  */
-export default function HomeMapPreview({ lang, pins, tour, labels, poster, className }: HomeMapPreviewProps) {
+export default function HomeMapPreview({ lang, tour, labels, poster, className }: HomeMapPreviewProps) {
   const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   // `?hero-still` freezes the camera on the overview (QA and regenerating the poster frame).
   // Only read by effects (never rendered), so the lazy client-side read cannot cause a hydration mismatch.
@@ -53,6 +52,8 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
   const timerRef = useRef<number | null>(null);
   const stopRef = useRef(-1);
   const [load, setLoad] = useState(false);
+  // Pin data is fetched with the live map (not embedded in the page HTML for every visitor).
+  const [pins, setPins] = useState<DirectoryMapPin[] | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const [visible, setVisible] = useState(true);
   const [active, setActive] = useState<HomeTourStop | null>(null);
@@ -62,7 +63,7 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
   // Pins are decoration here: keep the marker buttons out of the tab order and the a11y tree.
   useEffect(() => {
     mapLayerRef.current?.setAttribute('inert', '');
-  }, [load]);
+  }, [load, pins]);
 
   // Load the live map (MapLibre + vector tiles: several MB and seconds of CPU on a phone) without
   // competing with the page load. Mouse/trackpad devices only: once the page is idle (the hero is
@@ -98,6 +99,16 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
       cleanups.forEach((cleanup) => cleanup());
     };
   }, []);
+
+  useEffect(() => {
+    if (!load) return;
+    const controller = new AbortController();
+    fetch('/api/home-pins', { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data: DirectoryMapPin[]) => setPins(Array.isArray(data) ? data : []))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [load]);
 
   // Pause the tour when the hero scrolls away or the tab is hidden.
   useEffect(() => {
@@ -136,7 +147,7 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
   // The tour: glide to a club, light its pin, dwell, move on.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || reduceMotion || !visible || tour.length === 0) return;
+    if (!map || !mapReady || !pins || reduceMotion || !visible || tour.length === 0) return;
     const stopsById = new Map(pins.map((pin) => [pin.id, pin]));
     const stops = tour.filter((stop) => stopsById.has(stop.id));
     if (stops.length === 0) return;
@@ -195,7 +206,7 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
         <span className="absolute inset-0 bg-[radial-gradient(40rem_28rem_at_70%_40%,hsl(var(--brand)/0.12),transparent_70%)]" />
       </span>
 
-      {load ? (
+      {load && pins && pins.length > 0 ? (
         <div
           ref={mapLayerRef}
           aria-hidden="true"

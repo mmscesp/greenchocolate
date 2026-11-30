@@ -5,13 +5,60 @@ import type { Dictionary } from '@/hooks/useLanguage';
  * every page's HTML / RSC payload. The full dictionary is ~190 KB per locale, so the client only
  * receives what client components can read:
  *
+ * - CORE_CLIENT_NAMESPACES: what the shared chrome (navbar, footer, auth, consent, age gate...)
+ *   reads. Only these ship on every page.
+ * - Everything else a client component reads is added by its route with
+ *   <DictionaryScope prefixes={ROUTE_DICTIONARY_PREFIXES.<segment>}> (components/i18n/DictionaryScope.tsx).
  * - SERVER_ONLY_NAMESPACES are read exclusively by server components (via getDictionary).
- * - ROUTE_SCOPED_NAMESPACES are large and used by one area of the site only; those routes add them
- *   back with <DictionaryScope namespaces={[...]}> (components/i18n/DictionaryScope.tsx).
  *
- * Everything else (including any namespace added later) stays in the core client dictionary, so a
- * new client-side key never silently falls back to the raw key.
+ * lib/client-dictionary.test.ts walks the import graph of every route and fails when a client
+ * module reads a namespace that neither the core nor that route's scope provides, so a new
+ * client-side key can't silently render as its raw key.
  */
+export const CORE_CLIENT_NAMESPACES = [
+  'auth',
+  'brand',
+  'club_profile',
+  'clubs',
+  'common',
+  'cookie_consent',
+  'error',
+  'footer',
+  'form',
+  'language_selector',
+  'nav',
+  'not_found',
+  'profile',
+  'trust',
+  'user',
+] as const;
+
+/** Route segment (first folder under app/[lang]; `home` = app/[lang]/page.tsx) -> extra client namespaces. */
+export const ROUTE_DICTIONARY_PREFIXES = {
+  home: ['directory'],
+  auth: ['auth_callback'],
+  clubs: ['city', 'directory', 'safety'],
+  contact: ['article', 'hero', 'safety'],
+  // editorial.categories: article category labels (lib/article-taxonomy) rendered by ArticleContent.
+  editorial: ['article', 'blog', 'directory', 'editorial.categories', 'expert_byline', 'hero', 'safety'],
+  events: ['events', 'hero', 'safety'],
+  mission: ['article', 'hero', 'safety'],
+  profile: [
+    'application_status',
+    'bookings',
+    'dashboard',
+    'favorites',
+    'member_passport',
+    'notifications',
+    'requests',
+    'reviews',
+    'safety',
+    'settings',
+  ],
+  safety: ['hero', 'safety'],
+  'safety-kit': ['hero'],
+  spain: ['article', 'city', 'city_clubs', 'directory', 'events', 'filters', 'hero', 'spain'],
+} as const satisfies Record<string, readonly string[]>;
 export const SERVER_ONLY_NAMESPACES = [
   'about',
   'account',
@@ -41,11 +88,11 @@ const namespaceOf = (key: string): string => {
 };
 
 export function buildCoreClientDictionary(dictionary: Dictionary): Dictionary {
-  const excluded = new Set<string>([...SERVER_ONLY_NAMESPACES, ...ROUTE_SCOPED_NAMESPACES]);
+  const core = new Set<string>(CORE_CLIENT_NAMESPACES);
   const keep = new Set(CORE_KEYS_FROM_SCOPED_NAMESPACES);
   const result: Dictionary = {};
   for (const [key, value] of Object.entries(dictionary)) {
-    if (!excluded.has(namespaceOf(key)) || keep.has(key)) {
+    if (core.has(namespaceOf(key)) || keep.has(key)) {
       result[key] = value;
     }
   }

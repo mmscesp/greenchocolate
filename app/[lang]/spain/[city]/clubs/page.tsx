@@ -76,14 +76,28 @@ export async function generateMetadata({
  */
 function toDirectoryClientClub(club: ClubCard, lang: string): ClubCard {
   const tagline = (isLocale(lang) ? club.taglines?.[lang] : undefined) ?? club.taglines?.en;
+  // Every field here is serialised into the page's HTML for each club (~146): only send what the
+  // directory UI reads. The Google / audit / SEO fields are server-side only and are left out entirely
+  // (a `null` still costs its key name 146 times); the client never reads them.
+  const {
+    googleMapsUrl: _googleMapsUrl,
+    googlePlaceId: _googlePlaceId,
+    publicDataReviewedAt: _publicDataReviewedAt,
+    priceRange: _priceRange,
+    capacity: _capacity,
+    foundedYear: _foundedYear,
+    metaTitle: _metaTitle,
+    metaDescription: _metaDescription,
+    seoIndexable: _seoIndexable,
+    ...clientFields
+  } = club;
   return {
-    ...club,
+    ...clientFields,
     description: '',
-    metaTitle: null,
-    metaDescription: null,
     images: [],
     taglines: tagline ? { [isLocale(lang) ? lang : 'en']: tagline } : {},
-  };
+    // The omitted fields are typed as required on ClubCard but never read by the client directory.
+  } as unknown as ClubCard;
 }
 
 export default async function CityClubsPage({ params }: PageProps) {

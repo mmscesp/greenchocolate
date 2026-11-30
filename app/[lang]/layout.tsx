@@ -49,14 +49,16 @@ export default async function LocaleLayout({
         <MotionProvider>
           <ScrollRestoration />
           <div className="min-h-screen flex flex-col">
+            {/* Fixed overlays first: they are the first thing a new visitor sees, so they must not wait
+                for the whole page's HTML to stream in (they used to paint last on slow connections). */}
             <LegalDisclaimerModal />
+            <CookieConsentManager />
             <Navbar />
             <PlatformBackground />
             <main className="flex-1">
               <RouteTransition>{children}</RouteTransition>
             </main>
             <ConditionalFooter hubs={footerHubs} />
-            <CookieConsentManager />
           </div>
         </MotionProvider>
       </AuthProvider>

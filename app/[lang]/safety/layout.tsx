@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { buildLocalizedMetadata } from '@/lib/seo';
 import { isLocale } from '@/lib/i18n-config';
 import DictionaryScope from '@/components/i18n/DictionaryScope';
+import { ROUTE_DICTIONARY_PREFIXES } from '@/lib/client-dictionary';
 
 interface SafetyLayoutProps {
   children: React.ReactNode;
@@ -52,7 +53,7 @@ export default async function SafetyLayout({ children, params }: SafetyLayoutPro
   const { lang } = await params;
   // EligibilityFlow (editorial-concierge) reads the route-scoped `landing` namespace.
   return (
-    <DictionaryScope lang={lang} prefixes={['landing.eligibility']}>
+    <DictionaryScope lang={lang} prefixes={['landing.eligibility', ...ROUTE_DICTIONARY_PREFIXES['safety']]}>
       {children}
     </DictionaryScope>
   );

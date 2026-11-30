@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { LocateFixed, Map as MapIcon, Search } from 'lucide-react';
-import type { DirectoryMapPin } from '@/components/directory/DirectoryMap';
 import BarcelonaSprite from '@/components/home/BarcelonaSprite';
 import CountUp from '@/components/home/CountUp';
 import DistrictMap, { type DistrictMapItem } from '@/components/home/DistrictMap';
@@ -14,7 +13,6 @@ export interface DirectoryHomeProps {
   lang: string;
   t: DirectoryTranslator;
   clubCount: number;
-  pins: DirectoryMapPin[];
   tour: HomeTourStop[];
   heroPoster: string | null;
   picks: HomePick[];
@@ -35,7 +33,6 @@ export default function DirectoryHome({
   lang,
   t,
   clubCount,
-  pins,
   tour,
   heroPoster,
   picks,
@@ -56,7 +53,6 @@ export default function DirectoryHome({
       <section aria-labelledby="home-hero-heading" className="relative isolate h-[100svh] min-h-[37rem] overflow-hidden lg:max-h-[64rem] lg:min-h-[40rem]">
         <HomeMapPreview
           lang={lang}
-          pins={pins}
           tour={tour}
           poster={heroPoster}
           labels={{ verified: t('directory.card.verified'), rank: t('home.directory.tour_rank') }}

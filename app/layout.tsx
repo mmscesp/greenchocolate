@@ -6,6 +6,7 @@ import AnalyticsDebugListener from '@/components/dev/AnalyticsDebugListener';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import { i18n, isLocale } from '@/lib/i18n-config';
 import { JsonLd } from '@/components/JsonLd';
+import { AGE_GATE_SCRIPT } from '@/lib/age-gate';
 import { CONSENT_DECIDED_SCRIPT } from '@/lib/consent';
 import { buildLanguageAlternates, buildSiteNavigationJsonLd, getBaseUrl, toAbsoluteUrl } from '@/lib/seo';
 
@@ -25,6 +26,8 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   weight: ['400', '700'],
+  // Only used by secondary UI (badges, editorial blocks, profile): don't compete with first paint.
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -143,6 +146,7 @@ export default async function RootLayout({
       <body className="font-sans antialiased">
         {/* Before any content paints: hide the SSR cookie banner for visitors who already decided. */}
         <script dangerouslySetInnerHTML={{ __html: CONSENT_DECIDED_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: AGE_GATE_SCRIPT }} />
         <JsonLd data={organizationJsonLd} />
         <JsonLd data={websiteJsonLd} />
         <JsonLd data={buildSiteNavigationJsonLd(htmlLang)} />

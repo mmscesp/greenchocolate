@@ -670,3 +670,13 @@
 html[data-consent-decided] [data-consent-banner] {
   display: none;
 }
+
+/* Age gate is server-rendered; hidden before paint once the visitor has agreed (lib/age-gate AGE_GATE_SCRIPT). */
+html[data-age-decided] [data-age-gate] {
+  display: none;
+}
+
+/* While the age gate is up, the page behind it doesn't scroll (works before hydration too). */
+html:not([data-age-decided]) body:has([data-age-gate]) {
+  overflow: hidden;
+}
