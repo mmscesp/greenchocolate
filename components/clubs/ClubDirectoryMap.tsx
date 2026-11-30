@@ -531,6 +531,10 @@ export default function ClubDirectoryMap({
         pitchWithRotate: false,
         renderWorldCopies: false,
         fadeDuration: 150,
+        // Decorative preview on a phone (homepage hero): cap the canvas resolution. A 3x screen would
+        // otherwise render ~9x the pixels of 1x every frame of the camera tour; under the hero's
+        // gradients the difference is not visible.
+        pixelRatio: preview && touch ? Math.min(window.devicePixelRatio || 1, 1.5) : undefined,
         interactive: !preview,
         // Page scroll must never get trapped: wheel-zoom stays off until the map is clicked;
         // on touch, one finger scrolls the page and two fingers move the map.
@@ -547,7 +551,10 @@ export default function ClubDirectoryMap({
       };
       map.on('click', activateScrollZoom);
       map.on('dragstart', activateScrollZoom);
-      map.on('zoom', () => {
+      // Re-clustering rebuilds every HTML marker. The interactive map follows the zoom live; the
+      // decorative preview (homepage hero camera tour) regroups once per landed flight instead of at
+      // every half-zoom step mid-flight, which pegged a phone's CPU on each camera move.
+      map.on(preview ? 'zoomend' : 'zoom', () => {
         setZoomKey(Math.round(map.getZoom() * 2) / 2);
       });
       map.on('resize', () => {

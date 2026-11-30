@@ -31,8 +31,14 @@ const BEARINGS = [-16, 12, -6, 18, -12, 8, -20];
 
 /** Slow connections and data-saver: keep the static backdrop, skip the map. */
 function prefersLightweight(): boolean {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return Boolean(connection?.saveData) || /(^|-)2g$/.test(connection?.effectiveType ?? '');
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
+  const connection = nav.connection;
+  if (connection?.saveData || /(^|-)(slow-)?2g$/.test(connection?.effectiveType ?? '')) return true;
+  // Budget phones (Chrome reports < 4 GB RAM): a continuously moving WebGL map takes the whole main
+  // thread there and scrolling stutters, so they keep the poster still. Browsers that don't report
+  // memory (Safari / iPhone) get the live map.
+  const touch = typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+  return touch && typeof nav.deviceMemory === 'number' && nav.deviceMemory < 4;
 }
 
 /**
@@ -66,12 +72,13 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
   }, [load, pins]);
 
   // Load the live map (MapLibre + vector tiles: several MB and seconds of CPU on a phone) without
-  // competing with the page load. Mouse/trackpad devices only: once the page is idle (the hero is
-  // always in view on arrival). Touch devices keep the poster still of the same map: loading WebGL
-  // and running the camera tour on a phone's first scroll janked every animation on the page.
+  // competing with the page load. The poster still of the same map shows until it fades in.
+  // - Mouse/trackpad: once the page is idle, or on the first interaction.
+  // - Touch: after the page has loaded and gone idle, while the hero is on screen and the visitor is
+  //   not mid-scroll (never *on* the first scroll: starting WebGL then is what janked the page).
   useEffect(() => {
+    if (prefersLightweight()) return;
     const finePointer = typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (prefersLightweight() || !finePointer) return;
     let done = false;
     const cleanups: Array<() => void> = [];
     const run = () => {
@@ -80,18 +87,46 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
       cleanups.forEach((cleanup) => cleanup());
       setLoad(true);
     };
+    const whenIdle = (callback: () => void, timeout: number) => {
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(callback, { timeout });
+        cleanups.push(() => window.cancelIdleCallback?.(id));
+      } else {
+        const id = window.setTimeout(callback, Math.min(timeout, 250));
+        cleanups.push(() => window.clearTimeout(id));
+      }
+    };
 
-    const interactionEvents = ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown'] as const;
-    for (const type of interactionEvents) {
-      window.addEventListener(type, run, { passive: true, once: true });
-      cleanups.push(() => window.removeEventListener(type, run));
-    }
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(run, { timeout: 1200 });
-      cleanups.push(() => window.cancelIdleCallback?.(id));
+    if (finePointer) {
+      const interactionEvents = ['pointerdown', 'pointermove', 'wheel', 'scroll', 'keydown'] as const;
+      for (const type of interactionEvents) {
+        window.addEventListener(type, run, { passive: true, once: true });
+        cleanups.push(() => window.removeEventListener(type, run));
+      }
+      whenIdle(run, 1200);
     } else {
-      const id = window.setTimeout(run, 250);
-      cleanups.push(() => window.clearTimeout(id));
+      let lastScroll = 0;
+      const onScroll = () => {
+        lastScroll = performance.now();
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      cleanups.push(() => window.removeEventListener('scroll', onScroll));
+      const attempt = () => {
+        if (done) return;
+        const rect = rootRef.current?.getBoundingClientRect();
+        const heroOnScreen = Boolean(rect && rect.bottom > window.innerHeight * 0.5 && !document.hidden);
+        if (heroOnScreen && performance.now() - lastScroll > 600) run();
+        else {
+          const id = window.setTimeout(attempt, 500);
+          cleanups.push(() => window.clearTimeout(id));
+        }
+      };
+      const afterLoad = () => whenIdle(attempt, 1500);
+      if (document.readyState === 'complete') afterLoad();
+      else {
+        window.addEventListener('load', afterLoad, { once: true });
+        cleanups.push(() => window.removeEventListener('load', afterLoad));
+      }
     }
 
     return () => {
@@ -99,6 +134,34 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
       cleanups.forEach((cleanup) => cleanup());
     };
   }, []);
+
+  // Pause the camera while the visitor scrolls (the page's scroll + animations get the frames), then
+  // carry on from the same stop.
+  const [scrolling, setScrolling] = useState(false);
+  const pausedRef = useRef(false);
+  useEffect(() => {
+    if (!mapReady) return;
+    let timer: number | null = null;
+    const onScroll = () => {
+      if (!pausedRef.current) {
+        // Synchronously, before React re-renders: freeze the camera on this very frame. (stop() fires
+        // `moveend`; the tour ignores it while paused instead of starting its next drift.)
+        pausedRef.current = true;
+        mapRef.current?.stop();
+        setScrolling(true);
+      }
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        pausedRef.current = false;
+        setScrolling(false);
+      }, 700);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [mapReady]);
 
   useEffect(() => {
     if (!load) return;
@@ -147,14 +210,14 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
   // The tour: glide to a club, light its pin, dwell, move on.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapReady || !pins || reduceMotion || !visible || tour.length === 0) return;
+    if (!map || !mapReady || !pins || reduceMotion || !visible || scrolling || tour.length === 0) return;
     const stopsById = new Map(pins.map((pin) => [pin.id, pin]));
     const stops = tour.filter((stop) => stopsById.has(stop.id));
     if (stops.length === 0) return;
     let cancelled = false;
 
     const goTo = (index: number) => {
-      if (cancelled) return;
+      if (cancelled || pausedRef.current) return;
       const stop = stops[index % stops.length];
       const pin = stopsById.get(stop.id)!;
       const rect = rootRef.current?.getBoundingClientRect();
@@ -178,7 +241,7 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
         essential: true,
       });
       map.once('moveend', () => {
-        if (cancelled) return;
+        if (cancelled || pausedRef.current) return;
         setLit(stop.id);
         // Gentle drift while the club is on stage.
         map.easeTo({ bearing: bearing + (index % 2 ? -7 : 7), pitch: wide ? 54 : 36, duration: DWELL_MS, easing: (time) => time, essential: true });
@@ -192,7 +255,7 @@ export default function HomeMapPreview({ lang, tour, labels, poster, className }
       clearTimer();
       map.stop();
     };
-  }, [mapReady, pins, reduceMotion, tour, visible]);
+  }, [mapReady, pins, reduceMotion, scrolling, tour, visible]);
 
   return (
     <div ref={rootRef} className={cn('scm-hero-map overflow-hidden bg-[#060b12]', arriving && 'is-arriving', className)}>
