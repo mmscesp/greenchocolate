@@ -1,18 +1,23 @@
 import { Suspense } from 'react';
-import Script from 'next/script';
 import { CONSENT_POLICY_VERSION, CONSENT_STORAGE_KEY } from '@/lib/consent';
 import GoogleAnalyticsPageView from './GoogleAnalyticsPageView';
 
-const GA_MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
+// GA4 measurement ids are G-XXXX; Google tag ids (GT-XXXX) load the same gtag.js.
+const GA_MEASUREMENT_ID_PATTERN = /^(?:G|GT)-[A-Z0-9]{4,20}$/;
 const GTM_CONTAINER_ID_PATTERN = /^GTM-[A-Z0-9]{4,12}$/;
 
+/** Trims and strips wrapping quotes that are easy to paste into a hosting dashboard. */
+function normalizeTagId(value: string | undefined): string | undefined {
+  return value?.trim().replace(/^['"]+|['"]+$/g, '').trim().toUpperCase();
+}
+
 export function getGaMeasurementId(): string | null {
-  const raw = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim().toUpperCase();
+  const raw = normalizeTagId(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
   return raw && GA_MEASUREMENT_ID_PATTERN.test(raw) ? raw : null;
 }
 
 export function getGtmContainerId(): string | null {
-  const raw = process.env.NEXT_PUBLIC_GTM_ID?.trim().toUpperCase();
+  const raw = normalizeTagId(process.env.NEXT_PUBLIC_GTM_ID);
   return raw && GTM_CONTAINER_ID_PATTERN.test(raw) ? raw : null;
 }
 
@@ -69,18 +74,20 @@ export default function GoogleAnalytics() {
         id="ga4-consent-bootstrap"
         dangerouslySetInnerHTML={{ __html: buildGtagBootstrapScript(measurementId, gtmContainerId) }}
       />
+      {/* Plain async tags (not next/script) so they are in the server HTML, where Google's tag
+          detection looks for them. Consent defaults above are already queued before they run. */}
       {gtmContainerId ? (
-        <Script
+        <script
           id="gtm-container-js"
+          async
           src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmContainerId)}`}
-          strategy="afterInteractive"
         />
       ) : null}
       {measurementId ? (
-        <Script
+        <script
           id="ga4-gtag-js"
+          async
           src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`}
-          strategy="afterInteractive"
         />
       ) : null}
       <Suspense fallback={null}>

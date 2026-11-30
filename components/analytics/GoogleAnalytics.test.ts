@@ -24,6 +24,12 @@ describe('GA4 bootstrap', () => {
     expect(getGaMeasurementId()).toBeNull();
     process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = 'G-ABC123XYZ9';
     expect(getGaMeasurementId()).toBe('G-ABC123XYZ9');
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = ' "g-zbnnf919gx" ';
+    expect(getGaMeasurementId()).toBe('G-ZBNNF919GX');
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = 'GT-ABCD1234';
+    expect(getGaMeasurementId()).toBe('GT-ABCD1234');
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID = '16449250553';
+    expect(getGaMeasurementId()).toBeNull();
   });
 
   it('queues consent default (denied) first and config without automatic page_view last', () => {
