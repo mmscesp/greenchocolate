@@ -149,7 +149,7 @@ export default function CookieConsentManager() {
           ref={bannerRef}
           data-consent-banner=""
           aria-label={t('cookie_consent.banner.aria')}
-          className="fixed inset-x-0 bottom-0 z-[var(--z-consent)] border-t border-white/10 bg-bg-base/95 px-4 py-4 text-white shadow-[0_-24px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-6"
+          className="fixed inset-x-0 bottom-0 z-[var(--z-consent)] border-t border-white/10 bg-bg-base/95 px-4 py-4 text-white shadow-[0_-24px_80px_-40px_rgba(0,0,0,0.8)] sm:backdrop-blur-xl sm:px-6"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-3xl">

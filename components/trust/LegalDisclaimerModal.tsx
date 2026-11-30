@@ -64,7 +64,7 @@ export default function LegalDisclaimerModal() {
       {isOpen && (
         // CSS enter animation (tailwindcss-animate); globals.css neutralises it for reduced motion.
         <div
-          className="fixed inset-0 z-[9999] animate-in fade-in duration-200 flex items-center justify-center bg-[radial-gradient(circle_at_top,_hsl(var(--brand)/0.22),_transparent_42%),linear-gradient(180deg,hsl(var(--background)/0.72),hsl(var(--background)/0.96))] p-4 backdrop-blur-xl"
+          className="fixed inset-0 z-[9999] animate-in fade-in duration-200 flex items-center justify-center bg-[radial-gradient(circle_at_top,_hsl(var(--brand)/0.22),_transparent_42%),linear-gradient(180deg,hsl(var(--background)/0.72),hsl(var(--background)/0.96))] p-4 sm:backdrop-blur-xl"
         >
           <div
             className="animate-in fade-in zoom-in-95 duration-300 relative w-full max-w-lg overflow-hidden rounded-3xl border border-brand/20 bg-card/95 shadow-[0_24px_80px_-32px_hsl(var(--brand)/0.45)]"

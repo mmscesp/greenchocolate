@@ -94,7 +94,7 @@ export default function DirectoryHome({
             </p>
 
             <div
-              className={`mt-5 rounded-[1.75rem] border border-white/[0.1] bg-[#08111b]/60 p-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:mt-8 ${rise} [animation-delay:220ms]`}
+              className={`mt-5 rounded-[1.75rem] border border-white/[0.1] bg-[#08111b]/85 p-2 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:bg-[#08111b]/60 sm:backdrop-blur-xl lg:mt-8 ${rise} [animation-delay:220ms]`}
             >
               <form action={hrefs.directory} method="get" role="search" className="relative">
                 <label htmlFor="home-club-search" className="sr-only">
