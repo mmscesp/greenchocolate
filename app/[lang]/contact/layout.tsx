@@ -1,0 +1,18 @@
+import type { ReactNode } from 'react';
+import DictionaryScope from '@/components/i18n/DictionaryScope';
+
+/** EditorialFAQ / FeaturedVault read the route-scoped `landing` namespace. */
+export default async function ContactLayout({
+  children,
+  params,
+}: {
+  children: ReactNode;
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  return (
+    <DictionaryScope lang={lang} prefixes={['landing.editorial_faq', 'landing.featured_vault']}>
+      {children}
+    </DictionaryScope>
+  );
+}

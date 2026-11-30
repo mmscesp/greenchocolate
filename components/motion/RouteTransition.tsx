@@ -1,31 +1,25 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { getReducedMotionProps } from '@/lib/motion';
 
 interface RouteTransitionProps {
   children: React.ReactNode;
 }
 
+/**
+ * Remounts the page per pathname and fades the new page in after a client navigation (CSS only;
+ * globals.css neutralises it for reduced motion). The first page load is never animated, so the
+ * server-rendered content paints immediately (LCP).
+ */
 export default function RouteTransition({ children }: RouteTransitionProps) {
   const pathname = usePathname();
-  const shouldReduceMotion = useReducedMotion();
-  const transition = getReducedMotionProps(Boolean(shouldReduceMotion));
+  const [initialPathname] = useState(pathname);
+  const shouldAnimate = pathname !== initialPathname;
 
   return (
-    // [motion]
-    <AnimatePresence mode="wait" initial={false}>
-      {/* [motion] */}
-      <motion.div
-        key={pathname}
-        initial={false}
-        animate={transition.animate}
-        exit={transition.exit}
-        transition={transition.transition}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <div key={pathname} className={shouldAnimate ? 'animate-in fade-in slide-in-from-bottom-3 duration-300' : undefined}>
+      {children}
+    </div>
   );
 }

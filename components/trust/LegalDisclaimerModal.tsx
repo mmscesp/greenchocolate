@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Shield, AlertOctagon, X } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -11,7 +10,6 @@ const MODAL_DELAY_MS = 1500;
 
 export default function LegalDisclaimerModal() {
   const { t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const subscribeToConsent = useCallback((onStoreChange: () => void) => {
     const onConsentUpdate = () => {
       onStoreChange();
@@ -62,21 +60,14 @@ export default function LegalDisclaimerModal() {
   };
 
   return (
-    <AnimatePresence>
+    <>
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[radial-gradient(circle_at_top,_hsl(var(--brand)/0.22),_transparent_42%),linear-gradient(180deg,hsl(var(--background)/0.72),hsl(var(--background)/0.96))] p-4 backdrop-blur-xl"
+        // CSS enter animation (tailwindcss-animate); globals.css neutralises it for reduced motion.
+        <div
+          className="fixed inset-0 z-[9999] animate-in fade-in duration-200 flex items-center justify-center bg-[radial-gradient(circle_at_top,_hsl(var(--brand)/0.22),_transparent_42%),linear-gradient(180deg,hsl(var(--background)/0.72),hsl(var(--background)/0.96))] p-4 backdrop-blur-xl"
         >
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 0 } : { scale: 0.95, opacity: 0 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { scale: 0.95, opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.25, 0.1, 0.25, 1] }}
-            className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-brand/20 bg-card/95 shadow-[0_24px_80px_-32px_hsl(var(--brand)/0.45)]"
+          <div
+            className="animate-in fade-in zoom-in-95 duration-300 relative w-full max-w-lg overflow-hidden rounded-3xl border border-brand/20 bg-card/95 shadow-[0_24px_80px_-32px_hsl(var(--brand)/0.45)]"
           >
             <div className="h-1.5 w-full bg-gradient-to-r from-brand via-brand/70 to-brand" />
             
@@ -120,21 +111,14 @@ export default function LegalDisclaimerModal() {
                   className="relative h-12 overflow-hidden rounded-xl bg-brand text-bg-base transition-all hover:bg-brand/90"
                 >
                   {hasAgreed ? (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      className="absolute inset-0 flex items-center justify-center bg-emerald-600"
+                    <div
+                      className="animate-in fade-in duration-200 absolute inset-0 flex items-center justify-center bg-emerald-600"
                     >
-                      <motion.svg viewBox="0 0 24 24" className="mr-2 h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <motion.path
-                          d="M20 6L9 17l-5-5"
-                          initial={{ pathLength: 0 }}
-                          animate={{ pathLength: 1 }}
-                          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
-                        />
-                      </motion.svg>
+                      <svg viewBox="0 0 24 24" className="mr-2 h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6L9 17l-5-5" pathLength={1} className="legal-check-draw" />
+                      </svg>
                       {t('trust.legal_modal.verified')}
-                    </motion.div>
+                    </div>
                   ) : (
                     <>
                       {t('trust.legal_modal.agree')}
@@ -144,9 +128,9 @@ export default function LegalDisclaimerModal() {
               </div>
 
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpDown, List, LocateFixed, Map as MapIcon, ShieldCheck, SlidersHorizontal, Trophy, X } from 'lucide-react';
-import { useReducedMotion } from 'framer-motion';
 import type { ClubCard } from '@/app/actions/clubs';
 import ClubDirectoryMap, { type ClubMapPinMeta } from '@/components/clubs/ClubDirectoryMap';
 import ClubMapListCard from '@/components/clubs/ClubMapListCard';
@@ -27,7 +26,7 @@ import { useLanguage } from '@/hooks/useLanguage';
 import { trackEvent } from '@/lib/analytics';
 import type { GeoCoordinate } from '@/lib/club-map';
 import { AMENITY_TAGS, VIBE_TAGS } from '@/lib/directory/tags';
-import { DESKTOP_QUERY, useMediaQuery } from '@/lib/directory/use-media-query';
+import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/directory/use-media-query';
 import { useUserLocation } from '@/lib/directory/use-user-location';
 import { isLocale, type Locale } from '@/lib/i18n-config';
 import { cn } from '@/lib/utils';
@@ -79,7 +78,7 @@ const tagDef = (key: string) => TAG_DEFS.find((tag) => tag.key === key);
  */
 export default function ClubDirectoryMapView({ clubs, cityCenter, pinMeta, header, listFooter }: ClubDirectoryMapViewProps) {
   const { tr, language, locale } = useTr();
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const geo = useUserLocation();
 

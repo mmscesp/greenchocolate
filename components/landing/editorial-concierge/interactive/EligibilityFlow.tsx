@@ -1,10 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { EditorialHeading } from '../typography/EditorialHeading';
 import { ConciergeLabel } from '../typography/ConciergeLabel';
-import { PREMIUM_SPRING } from '../motion/config';
 import { Check, X, ShieldCheck, AlertCircle } from '@/lib/icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Button } from '@/components/ui/button';
@@ -50,15 +48,11 @@ export function EligibilityFlow() {
 
   return (
     <div className="w-full min-h-[320px] flex flex-col items-center justify-center px-4 sm:px-6">
-      <AnimatePresence mode="wait">
-        {!isComplete ? (
-          <motion.div
+      {/* CSS enter animations (was framer-motion); keyed so each step re-runs its entrance. */}
+      {!isComplete ? (
+          <div
             key={step}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={PREMIUM_SPRING}
-            className="text-center w-full max-w-xs mx-auto"
+            className={`text-center w-full max-w-xs mx-auto ${step > 0 ? 'animate-in fade-in slide-in-from-right-5 duration-300 ease-out' : ''}`}
           >
             {/* Step indicator */}
             <div className="flex justify-center gap-2 mb-8">
@@ -109,14 +103,11 @@ export function EligibilityFlow() {
                 <X className="w-4 h-4" /> {t('landing.eligibility.no')}
               </Button>
             </div>
-          </motion.div>
+          </div>
         ) : (
-          <motion.div
+          <div
             key="result"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ ...PREMIUM_SPRING, delay: 0.1 }}
-            className="text-center w-full max-w-xs mx-auto"
+            className="text-center w-full max-w-xs mx-auto animate-in fade-in zoom-in-90 duration-500 ease-out"
           >
             <div className="w-20 h-20 bg-brand/15 rounded-full flex items-center justify-center mx-auto mb-6 border border-brand/30">
               <ShieldCheck className="w-10 h-10 text-brand" />
@@ -148,9 +139,8 @@ export function EligibilityFlow() {
             >
               {t('landing.eligibility.restart')}
             </Button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

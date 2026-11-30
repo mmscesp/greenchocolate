@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import MembershipApplicationModal from '@/components/clubs/MembershipApplicationModal';
+import dynamic from 'next/dynamic';
 import type { Club } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +11,9 @@ import { cn } from '@/lib/utils';
  * event; a single <MembershipModalHost> owns the modal state.
  */
 const OPEN_EVENT = 'scm:open-membership';
+
+// The modal (form, radix select, framer-motion) is fetched on first open, not with the page.
+const MembershipApplicationModal = dynamic(() => import('@/components/clubs/MembershipApplicationModal'), { ssr: false });
 
 export function openMembershipModal() {
   window.dispatchEvent(new Event(OPEN_EVENT));
@@ -44,14 +47,20 @@ export function MembershipButton({ children, className, disabled = false, id, ta
 
 export function MembershipModalHost({ club, clubImage }: { club: Club; clubImage: string }) {
   const [open, setOpen] = useState(false);
+  // Mounted on first open (then kept so the close animation can run).
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     if (!club.allowsPreRegistration) return;
-    const handleOpen = () => setOpen(true);
+    const handleOpen = () => {
+      setMounted(true);
+      setOpen(true);
+    };
     window.addEventListener(OPEN_EVENT, handleOpen);
     return () => window.removeEventListener(OPEN_EVENT, handleOpen);
   }, [club.allowsPreRegistration]);
 
+  if (!mounted) return null;
   return <MembershipApplicationModal club={club} isOpen={open} onClose={() => setOpen(false)} clubImage={clubImage} />;
 }
 

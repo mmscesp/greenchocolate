@@ -23,13 +23,13 @@ export async function generateMetadata({
   const guide = await getArticleBySlug(slug, lang as Locale);
   if (!guide) {
     return {
-      title: 'Guide Not Found | SocialClubsMaps',
+      title: 'Guide Not Found',
       ...buildNoIndexFollowMetadata(),
     };
   }
 
   return {
-    title: `${guide.title} | SocialClubsMaps`,
+    title: `${guide.title}`,
     description: guide.excerpt,
     alternates: {
       canonical: toAbsoluteUrl(`/${lang}/editorial/${guide.slug}`),

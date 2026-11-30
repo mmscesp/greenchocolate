@@ -18,22 +18,22 @@ export async function generateMetadata({
 
   const byLocale: Record<string, { title: string; description: string }> = {
     es: {
-      title: 'Términos y Condiciones | SocialClubsMaps',
+      title: 'Términos y Condiciones',
       description:
         'Lee los términos de uso de SocialClubsMaps, responsabilidades de usuarios y alcance informativo del servicio.',
     },
     en: {
-      title: 'Terms and Conditions | SocialClubsMaps',
+      title: 'Terms and Conditions',
       description:
         'Read SocialClubsMaps terms of use, user responsibilities, and the informational scope of the platform.',
     },
     fr: {
-      title: 'Conditions d Utilisation | SocialClubsMaps',
+      title: 'Conditions d Utilisation',
       description:
         'Consultez les conditions d utilisation de SocialClubsMaps et les responsabilités des utilisateurs.',
     },
     de: {
-      title: 'Nutzungsbedingungen | SocialClubsMaps',
+      title: 'Nutzungsbedingungen',
       description:
         'Lies die Nutzungsbedingungen von SocialClubsMaps, Nutzerpflichten und den Informationsrahmen des Dienstes.',
     },

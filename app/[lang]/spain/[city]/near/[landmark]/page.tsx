@@ -69,7 +69,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { lang, city, landmark: slug } = await params;
   if (!isLocale(lang)) return {};
   const hub = await loadHub(city, slug);
-  if (!hub) return { title: 'Not Found | SocialClubsMaps', ...buildNoIndexFollowMetadata() };
+  if (!hub) return { title: 'Not Found', ...buildNoIndexFollowMetadata() };
 
   const input = {
     near: hub.config.near[lang],

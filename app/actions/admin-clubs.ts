@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { invalidatePublicClubData } from '@/lib/data-cache';
 import { redirect } from 'next/navigation';
 import { Prisma, UserRole } from '@prisma/client';
 import { z } from 'zod';
@@ -269,6 +270,7 @@ function getAdminLocalePrefix(path: string): string {
 }
 
 function revalidatePublicClubPaths(slug: string, citySlug: string): void {
+  invalidatePublicClubData();
   for (const locale of i18n.locales) {
     revalidatePath(`/${locale}/clubs`);
     revalidatePath(`/${locale}/clubs/${slug}`);

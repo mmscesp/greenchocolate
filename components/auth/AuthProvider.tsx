@@ -1,16 +1,13 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
-import { createBrowserClient } from '@supabase/ssr';
-import { createClient as createSupabaseClient, type User, type Session } from '@supabase/supabase-js';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js';
 import { usePathname, useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import {
   getAuthCallbackUrl,
   getLocalizedHomePath,
   resolveLocale,
 } from '@/lib/auth-urls';
-import { passwordSchema } from '@/lib/auth-password-policy';
 
 // Types for the auth context
 interface Profile {
@@ -51,15 +48,35 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Supabase client factory (avoids singleton issues)
-function createSupabaseBrowserClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+// Performance: the Supabase SDK (~200 KB) and sonner are loaded on demand, not in every page's
+// initial bundle. Anonymous visitors (no Supabase auth cookie) never download the SDK unless they
+// sign in / sign up.
+let browserClientPromise: Promise<SupabaseClient> | null = null;
+
+function getSupabaseBrowserClient(): Promise<SupabaseClient> {
+  browserClientPromise ??= import('@supabase/ssr').then(({ createBrowserClient }) =>
+    createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
   );
+  return browserClientPromise;
 }
 
-function createSupabaseVerificationClient() {
+/** @supabase/ssr keeps the session in `sb-<project>-auth-token` cookies (possibly chunked `.0`, `.1`). */
+function hasSupabaseAuthCookie(): boolean {
+  return typeof document !== 'undefined' && /(?:^|;\s*)sb-[^=;]+-auth-token/.test(document.cookie);
+}
+
+type ToastKind = 'success' | 'error' | 'info';
+const toast: Record<ToastKind, (message: string) => void> = {
+  success: (message) => void import('sonner').then((mod) => mod.toast.success(message)),
+  error: (message) => void import('sonner').then((mod) => mod.toast.error(message)),
+  info: (message) => void import('sonner').then((mod) => mod.toast.info(message)),
+};
+
+async function createSupabaseVerificationClient() {
+  const { createClient: createSupabaseClient } = await import('@supabase/supabase-js');
   return createSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -124,7 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
+  // Set once the SDK is loaded and the auth-state subscription is live.
+  const subscriptionRef = useRef<{ unsubscribe: () => void } | null>(null);
+  const isMountedRef = useRef(true);
 
   // Fetch user profile from our API
   const fetchProfile = async (): Promise<Profile | null> => {
@@ -142,7 +161,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
+  const handleAuthStateChange = useCallback(async (event: string, currentSession: Session | null) => {
+    setSession(currentSession);
+    setUser(currentSession?.user ?? null);
+    setLoading(true);
+
+    if (currentSession?.user) {
+      const userProfile = await fetchProfile();
+      setProfile(userProfile);
+
+      // Show toast on sign in
+      if (event === 'SIGNED_IN') {
+        toast.success('Welcome back!');
+      }
+    } else {
+      setProfile(null);
+
+      // Show toast on sign out
+      if (event === 'SIGNED_OUT') {
+        toast.info('You have been signed out');
+      }
+    }
+
+    setLoading(false);
+
+    // Handle password recovery
+    if (event === 'PASSWORD_RECOVERY') {
+      toast.info('Please enter your new password');
+    }
+  }, []);
+
+  /** Loads the Supabase SDK (once) and subscribes to auth state changes. */
+  const getSupabase = useCallback(async (): Promise<SupabaseClient> => {
+    const client = await getSupabaseBrowserClient();
+    if (!subscriptionRef.current && isMountedRef.current) {
+      const { data } = client.auth.onAuthStateChange((event, currentSession) => {
+        void handleAuthStateChange(event, currentSession);
+      });
+      subscriptionRef.current = data.subscription;
+    }
+    return client;
+  }, [handleAuthStateChange]);
+
   const syncProfileFromServer = useCallback(async () => {
+    if (!subscriptionRef.current && !hasSupabaseAuthCookie()) {
+      // Anonymous visitor and the SDK was never needed: nothing to sync.
+      setSession(null);
+      setUser(null);
+      setProfile(null);
+      return;
+    }
+
+    const supabase = await getSupabase();
     const {
       data: { session: refreshedSession },
     } = await supabase.auth.getSession();
@@ -164,14 +234,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setProfile(null);
-  }, [supabase]);
+  }, [getSupabase]);
 
   // Initialize auth state
   useEffect(() => {
     let isMounted = true;
+    isMountedRef.current = true;
 
     const initializeAuth = async () => {
       try {
+        if (!hasSupabaseAuthCookie()) {
+          // No session cookie: signed out. Skip loading the SDK until sign-in / sign-up needs it.
+          return;
+        }
+        const supabase = await getSupabase();
+        if (!isMounted) return;
         // Get initial session
         const { data: { session: initialSession } } = await supabase.auth.getSession();
         if (!isMounted) return;
@@ -194,44 +271,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     initializeAuth();
 
-    // Subscribe to auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
-        setSession(currentSession);
-        setUser(currentSession?.user ?? null);
-        setLoading(true);
-
-        if (currentSession?.user) {
-          const userProfile = await fetchProfile();
-          setProfile(userProfile);
-
-          // Show toast on sign in
-          if (event === 'SIGNED_IN') {
-            toast.success('Welcome back!');
-          }
-        } else {
-          setProfile(null);
-
-          // Show toast on sign out
-          if (event === 'SIGNED_OUT') {
-            toast.info('You have been signed out');
-          }
-        }
-
-        setLoading(false);
-
-        // Handle password recovery
-        if (event === 'PASSWORD_RECOVERY') {
-          toast.info('Please enter your new password');
-        }
-      }
-    );
-
     return () => {
       isMounted = false;
-      subscription.unsubscribe();
+      isMountedRef.current = false;
+      subscriptionRef.current?.unsubscribe();
+      subscriptionRef.current = null;
     };
-  }, [supabase]);
+  }, [getSupabase]);
 
   useEffect(() => {
     void syncProfileFromServer();
@@ -258,7 +304,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error } = await (await getSupabase()).auth.signInWithPassword({
         email,
         password,
       });
@@ -290,7 +336,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     redirectPath?: string | null
   ): Promise<{ error: Error | null, needsEmailConfirmation?: boolean }> => {
     try {
-      const { error, data } = await supabase.auth.signUp({
+      const { error, data } = await (await getSupabase()).auth.signUp({
         email,
         password,
         options: {
@@ -329,7 +375,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Sign out
   const signOut = async () => {
     try {
-      await supabase.auth.signOut();
+      await (await getSupabase()).auth.signOut();
       router.refresh();
       router.push(getLocalizedHomePath(getCurrentLocale()));
       await logAuthEvent('SIGN_OUT_CLIENT', 'success');
@@ -342,6 +388,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Update password (after reset)
   const updatePassword = async (newPassword: string): Promise<{ error: Error | null }> => {
     try {
+      // Loaded on demand: keeps zod out of every page's initial bundle.
+      const { passwordSchema } = await import('@/lib/auth-password-policy');
       const validation = passwordSchema.safeParse(newPassword);
       if (!validation.success) {
         const message = validation.error.errors[0]?.message || 'Password does not meet security requirements';
@@ -350,7 +398,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: new Error(message) };
       }
 
-      const { error } = await supabase.auth.updateUser({
+      const { error } = await (await getSupabase()).auth.updateUser({
         password: newPassword,
       });
 
@@ -380,6 +428,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: new Error('You must be signed in to change your password') };
       }
 
+      // Loaded on demand: keeps zod out of every page's initial bundle.
+      const { passwordSchema } = await import('@/lib/auth-password-policy');
       const validation = passwordSchema.safeParse(newPassword);
       if (!validation.success) {
         const message = validation.error.errors[0]?.message || 'Password does not meet security requirements';
@@ -388,7 +438,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: new Error(message) };
       }
 
-      const verificationClient = createSupabaseVerificationClient();
+      const verificationClient = await createSupabaseVerificationClient();
       const { error: verifyError } = await verificationClient.auth.signInWithPassword({
         email: user.email,
         password: currentPassword,
@@ -402,7 +452,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: new Error(verifyError.message) };
       }
 
-      const { error } = await supabase.auth.updateUser({
+      const { error } = await (await getSupabase()).auth.updateUser({
         password: newPassword,
       });
 

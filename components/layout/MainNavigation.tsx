@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/hooks/useLanguage';
 import {
@@ -44,7 +43,6 @@ interface MainNavigationProps {
 export default function MainNavigation({ tone = 'light' }: MainNavigationProps) {
   const { t, language } = useLanguage();
   const pathname = usePathname();
-  const shouldReduceMotion = useReducedMotion();
   const withLocale = (path: string) => `/${language}${path}`;
   const isActiveRoute = (path: string) => {
     const localized = withLocale(path);
@@ -68,19 +66,12 @@ export default function MainNavigation({ tone = 'light' }: MainNavigationProps) 
                 'relative h-9 min-w-0 max-w-[9.5rem] px-2.5 text-[0.9rem] leading-none xl:max-w-[10.5rem] xl:px-3'
               )}
             >
-              {/* [motion] */}
               {isActiveRoute(href) ? (
-                <motion.span
-                  layoutId="main-nav-active"
+                <span
                   className={cn(
-                    'absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full',
+                    'absolute inset-x-2 -bottom-0.5 h-0.5 rounded-full animate-in fade-in zoom-in-50 duration-200',
                     tone === 'light' ? 'bg-white/90' : 'bg-slate-900/80'
                   )}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0.15 }
-                      : { duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }
-                  }
                 />
               ) : null}
               <span className="block truncate">{t(labelKey)}</span>

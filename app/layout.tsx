@@ -1,5 +1,4 @@
 import './globals.css';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Plus_Jakarta_Sans, Playfair_Display, JetBrains_Mono } from 'next/font/google';
@@ -7,6 +6,7 @@ import AnalyticsDebugListener from '@/components/dev/AnalyticsDebugListener';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import { i18n, isLocale } from '@/lib/i18n-config';
 import { JsonLd } from '@/components/JsonLd';
+import { CONSENT_DECIDED_SCRIPT } from '@/lib/consent';
 import { buildLanguageAlternates, buildSiteNavigationJsonLd, getBaseUrl, toAbsoluteUrl } from '@/lib/seo';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -136,9 +136,13 @@ export default async function RootLayout({
   return (
     <html
       lang={htmlLang}
+      // data-consent-decided is set by an inline script before hydration.
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${playfair.variable} ${jetbrainsMono.variable}`}
     >
       <body className="font-sans antialiased">
+        {/* Before any content paints: hide the SSR cookie banner for visitors who already decided. */}
+        <script dangerouslySetInnerHTML={{ __html: CONSENT_DECIDED_SCRIPT }} />
         <JsonLd data={organizationJsonLd} />
         <JsonLd data={websiteJsonLd} />
         <JsonLd data={buildSiteNavigationJsonLd(htmlLang)} />

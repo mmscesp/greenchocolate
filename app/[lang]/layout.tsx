@@ -1,4 +1,5 @@
 import { getDictionary } from '@/lib/dictionary';
+import { buildCoreClientDictionary } from '@/lib/client-dictionary';
 import { i18n, type Locale } from '@/lib/i18n-config';
 import { LanguageProvider } from '@/hooks/useLanguage';
 import { notFound } from 'next/navigation';
@@ -40,7 +41,8 @@ export default async function LocaleLayout({
   ]);
 
   return (
-    <LanguageProvider locale={lang as Locale} dictionary={dictionary}>
+    // Only the client-side part of the dictionary is serialised into the page (lib/client-dictionary).
+    <LanguageProvider locale={lang as Locale} dictionary={buildCoreClientDictionary(dictionary)}>
       <LanguageUpdater />
       <AuthProvider>
         <PendingApplicationProcessor />

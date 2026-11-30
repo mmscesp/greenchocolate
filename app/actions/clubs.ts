@@ -14,6 +14,7 @@ import { readSeoIndexable } from '@/lib/seo/club-indexing';
 import { getInstagramUrlFromSocialMedia } from '@/lib/directory/instagram';
 import { getLocalizedClubContent } from '@/lib/seo/club-metadata';
 import { z } from 'zod';
+import { cachePublicQuery, invalidatePublicClubData } from '@/lib/data-cache';
 
 // Use any for JSON fields to avoid Prisma 7 type issues
 type JsonValue = unknown;
@@ -269,6 +270,7 @@ function toManagedClubProfile(club: {
 }
 
 function revalidateClubPanelPaths(slug: string) {
+  invalidatePublicClubData();
   for (const locale of i18n.locales) {
     revalidatePath(`/${locale}/club-panel/dashboard`);
     revalidatePath(`/${locale}/club-panel/dashboard/profile`);
@@ -464,9 +466,10 @@ function buildCardTaglines(localizedContent: unknown): ClubCard['taglines'] {
   return out;
 }
 
-export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
-  try {
-    const validatedFilters = filters ? clubFiltersSchema.parse(filters) : undefined;
+type ValidatedClubFilters = z.infer<typeof clubFiltersSchema>;
+
+/** Uncached list query; throws on DB errors so failures are never cached (see lib/data-cache). */
+async function queryClubs(validatedFilters: ValidatedClubFilters | null): Promise<ClubCard[]> {
 
   const where: Record<string, unknown> = {
       isActive: true,
@@ -569,6 +572,14 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
         taglines: buildCardTaglines((club as { localizedContent?: unknown }).localizedContent),
       };
     }));
+}
+
+const cachedQueryClubs = cachePublicQuery(queryClubs, ['clubs-list-v1']);
+
+export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
+  try {
+    const validatedFilters = filters ? clubFiltersSchema.parse(filters) : null;
+    return await cachedQueryClubs(validatedFilters);
   } catch (error) {
     if (isMissingMigrationColumnError(error)) {
       return [];
@@ -582,9 +593,8 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
 /**
  * Get Club by Slug
  */
-export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
-  try {
-    const validatedSlug = slugSchema.parse(slug);
+/** Uncached detail query; throws on DB errors so failures are never cached (see lib/data-cache). */
+async function queryClubBySlug(validatedSlug: string): Promise<ClubDetail | null> {
     const club = await prisma.club.findFirst({
       where: {
         slug: validatedSlug,
@@ -652,6 +662,14 @@ export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
       localizedContent: (club as { localizedContent?: unknown }).localizedContent ?? null,
       photoCount: club._count?.photos ?? 0,
     };
+}
+
+const cachedQueryClubBySlug = cachePublicQuery(queryClubBySlug, ['club-by-slug-v1']);
+
+export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
+  try {
+    const validatedSlug = slugSchema.parse(slug);
+    return await cachedQueryClubBySlug(validatedSlug);
   } catch (error) {
     console.error('getClubBySlug error:', error);
     return null;
@@ -979,6 +997,7 @@ export async function updateClub(
         ...(data.vibeTags && { vibeTags: data.vibeTags }),
       },
     });
+    invalidatePublicClubData();
 
     return {
       success: true,

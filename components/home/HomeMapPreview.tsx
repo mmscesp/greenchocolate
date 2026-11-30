@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { useReducedMotion } from 'framer-motion';
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '@/lib/directory/use-media-query';
 import Image from 'next/image';
 import { ShieldCheck, Star } from 'lucide-react';
 import { ClubLogo } from '@/components/directory/ClubLogo';
@@ -42,7 +42,7 @@ function prefersLightweight(): boolean {
  * caption names it. Loaded after first paint; static backdrop until then. Reduced motion: no tour.
  */
 export default function HomeMapPreview({ lang, pins, tour, labels, poster, className }: HomeMapPreviewProps) {
-  const prefersReducedMotion = useReducedMotion();
+  const prefersReducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   // `?hero-still` freezes the camera on the overview (QA and regenerating the poster frame).
   // Only read by effects (never rendered), so the lazy client-side read cannot cause a hydration mismatch.
   const [still] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('hero-still'));
@@ -64,19 +64,44 @@ export default function HomeMapPreview({ lang, pins, tour, labels, poster, class
     mapLayerRef.current?.setAttribute('inert', '');
   }, [load]);
 
-  // Load the map once the page is idle (the hero is always in view on arrival).
+  // Load the live map (MapLibre + vector tiles: several MB and seconds of CPU on a phone) without
+  // competing with the page load. Mouse/trackpad devices: once the page is idle (the hero is always
+  // in view on arrival). Touch devices: on the first interaction (touch, scroll, key); until then the
+  // poster still of the same map is shown.
   useEffect(() => {
     if (prefersLightweight()) return;
-    let cancel: (() => void) | null = null;
-    const run = () => setLoad(true);
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(run, { timeout: 1200 });
-      cancel = () => window.cancelIdleCallback?.(id);
-    } else {
-      const id = window.setTimeout(run, 250);
-      cancel = () => window.clearTimeout(id);
+    let done = false;
+    const cleanups: Array<() => void> = [];
+    const run = () => {
+      if (done) return;
+      done = true;
+      cleanups.forEach((cleanup) => cleanup());
+      setLoad(true);
+    };
+
+    const interactionEvents = ['pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const;
+    for (const type of interactionEvents) {
+      window.addEventListener(type, run, { passive: true, once: true });
+      cleanups.push(() => window.removeEventListener(type, run));
     }
-    return () => cancel?.();
+
+    const finePointer = typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (finePointer) {
+      window.addEventListener('pointermove', run, { passive: true, once: true });
+      cleanups.push(() => window.removeEventListener('pointermove', run));
+      if (typeof window.requestIdleCallback === 'function') {
+        const id = window.requestIdleCallback(run, { timeout: 1200 });
+        cleanups.push(() => window.cancelIdleCallback?.(id));
+      } else {
+        const id = window.setTimeout(run, 250);
+        cleanups.push(() => window.clearTimeout(id));
+      }
+    }
+
+    return () => {
+      done = true;
+      cleanups.forEach((cleanup) => cleanup());
+    };
   }, []);
 
   // Pause the tour when the hero scrolls away or the tab is hidden.

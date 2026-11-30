@@ -111,6 +111,6 @@ describe('PendingApplicationProcessor', () => {
 
     expect(window.sessionStorage.removeItem).toHaveBeenCalledWith('pendingMembershipLead');
     expect(window.localStorage.removeItem).toHaveBeenCalledWith('pendingMembershipLead');
-    expect(toastSuccessMock).toHaveBeenCalled();
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalled());
   });
 });

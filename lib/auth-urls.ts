@@ -1,4 +1,3 @@
-import { publicEnv } from '@/lib/env';
 import { i18n, isLocale, type Locale } from '@/lib/i18n-config';
 
 function ensureLeadingSlash(path: string): string {
@@ -124,7 +123,9 @@ export function getSafeRedirectPath(
 
 export function buildAbsoluteAppUrl(
   path: string,
-  origin: string | null | undefined = publicEnv.NEXT_PUBLIC_APP_URL
+  // Read directly (inlined at build time): importing lib/env would pull zod into every page's
+  // client bundle via AuthProvider. The server still validates the env through lib/env.
+  origin: string | null | undefined = process.env.NEXT_PUBLIC_APP_URL || undefined
 ): string {
   if (!origin) {
     throw new Error('NEXT_PUBLIC_APP_URL is required to build absolute auth URLs.');

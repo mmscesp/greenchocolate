@@ -6,7 +6,12 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { finalizeMembershipApplicationLead } from '@/app/actions/applications';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Loader2 } from '@/lib/icons';
-import { toast } from 'sonner';
+
+// sonner is loaded on demand: this component is in every page's layout but only acts for signed-in users.
+const toast = {
+  success: (message: string) => void import('sonner').then((mod) => mod.toast.success(message)),
+  error: (message: string) => void import('sonner').then((mod) => mod.toast.error(message)),
+};
 
 const pendingMembershipLeadStorageKey = 'pendingMembershipLead';
 

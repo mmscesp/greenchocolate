@@ -5,6 +5,7 @@
 
 import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
+import { cachePublicQuery } from '@/lib/data-cache';
 
 // ==========================================
 // VALIDATION SCHEMAS
@@ -84,35 +85,42 @@ export async function getCities(): Promise<CityCard[]> {
 /**
  * Get City by Slug with Club Count
  */
+/** Uncached read; throws on DB errors so failures are never cached (see lib/data-cache). */
+async function queryGetCityBySlug(slug: string): Promise<CityDetail | null> {
+  const validatedSlug = slugSchema.parse(slug);
+  const city = await prisma.city.findUnique({
+    where: { slug: validatedSlug },
+    include: {
+      _count: {
+        select: { clubs: true },
+      },
+    },
+  });
+
+  if (!city) {
+    return null;
+  }
+
+  return {
+    id: city.id,
+    name: city.name,
+    slug: city.slug,
+    country: city.country,
+    region: city.region,
+    description: city.description,
+    clubCount: city._count.clubs,
+    metaTitle: city.metaTitle,
+    metaDescription: city.metaDescription,
+    latitude: city.latitude,
+    longitude: city.longitude,
+  };
+}
+
+const cachedGetCityBySlug = cachePublicQuery(queryGetCityBySlug, ['getCityBySlug-v1']);
+
 export async function getCityBySlug(slug: string): Promise<CityDetail | null> {
   try {
-    const validatedSlug = slugSchema.parse(slug);
-    const city = await prisma.city.findUnique({
-      where: { slug: validatedSlug },
-      include: {
-        _count: {
-          select: { clubs: true },
-        },
-      },
-    });
-
-    if (!city) {
-      return null;
-    }
-
-    return {
-      id: city.id,
-      name: city.name,
-      slug: city.slug,
-      country: city.country,
-      region: city.region,
-      description: city.description,
-      clubCount: city._count.clubs,
-      metaTitle: city.metaTitle,
-      metaDescription: city.metaDescription,
-      latitude: city.latitude,
-      longitude: city.longitude,
-    };
+    return await cachedGetCityBySlug(slug);
   } catch (error) {
     console.error('getCityBySlug error:', error);
     return null;

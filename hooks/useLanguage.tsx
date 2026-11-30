@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { i18n, type Locale } from '@/lib/i18n-config';
 
@@ -33,6 +33,8 @@ interface LanguageContextType {
   language: Locale;
   setLanguage: (lang: Locale) => void;
   t: (key: TranslationKey) => string;
+  /** The (pruned) client dictionary in scope; extended per route by DictionaryExtension. */
+  dictionary: Dictionary;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -87,10 +89,32 @@ export function LanguageProvider({ children, locale, dictionary }: LanguageProvi
   };
 
   return (
-    <LanguageContext.Provider value={{ language: locale, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language: locale, setLanguage, t, dictionary }}>
       {children}
     </LanguageContext.Provider>
   );
+}
+
+/**
+ * Adds route-scoped dictionary entries (e.g. the `landing` namespace on editorial pages) on top of
+ * the core client dictionary from the locale layout. Rendered by components/i18n/DictionaryScope.
+ */
+export function DictionaryExtension({ entries, children }: { entries: Dictionary; children: ReactNode }) {
+  const parent = useContext(LanguageContext);
+  if (parent === undefined) {
+    throw new Error('DictionaryExtension must be used within a LanguageProvider');
+  }
+
+  const value = useMemo<LanguageContextType>(() => {
+    const dictionary = { ...parent.dictionary, ...entries };
+    return {
+      ...parent,
+      dictionary,
+      t: (key: TranslationKey) => getNestedTranslation(dictionary, key) ?? key,
+    };
+  }, [parent, entries]);
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
 
 export function useLanguage() {

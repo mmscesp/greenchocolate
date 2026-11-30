@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, Maximize, Volume2, VolumeX } from '@/lib/icons';
 import { useLanguage } from '@/hooks/useLanguage';
 import { ClubVideoMediaItem } from '@/lib/club-media';
@@ -117,11 +116,8 @@ export default function ClubVideoTour({ video, clubName, showHeading = true, fra
         </div>
       ) : null}
 
-      <motion.div
+      <div
         ref={containerRef}
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
         className={`${glassCardClass} group cursor-pointer ${frameClassName ?? 'aspect-[9/16] sm:aspect-[4/5] max-w-2xl mx-auto'}`}
         onClick={() => {
           void togglePlay();
@@ -146,26 +142,19 @@ export default function ClubVideoTour({ video, clubName, showHeading = true, fra
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {/* Play/Pause Large Center Icon */}
-        <AnimatePresence>
-          {!isPlaying && (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 1.2, opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center pointer-events-none"
-            >
+        {!isPlaying && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none animate-in fade-in zoom-in-75 duration-200">
               <div className="h-20 w-20 flex items-center justify-center rounded-full bg-brand text-bg-base shadow-[0_0_30px_rgba(var(--brand-rgb),0.4)]">
                 <Play className="h-8 w-8 fill-current ml-1" />
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
         {/* Controls Bar */}
         <div className="absolute bottom-0 left-0 right-0 p-6 flex flex-col gap-4 translate-y-0 opacity-100 transition-all duration-300 md:translate-y-4 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
           {/* Progress Line */}
           <div className="relative h-1 w-full rounded-full bg-white/20 overflow-hidden">
-            <motion.div
+            <div
               className="absolute left-0 top-0 h-full bg-brand"
               style={{ width: `${progress}%` }}
             />
@@ -221,7 +210,7 @@ export default function ClubVideoTour({ video, clubName, showHeading = true, fra
              {t('club_profile.fullscreen_recommended')}
            </button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

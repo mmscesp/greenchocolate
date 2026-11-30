@@ -50,7 +50,11 @@ const ACCEPTED_CATEGORIES: ConsentCategoryState = {
 export default function CookieConsentManager() {
   const { language, t } = useLanguage();
   const bannerRef = useRef<HTMLElement | null>(null);
-  const [hasDecision, setHasDecision] = useState(true);
+  // Server-rendered as "no decision" so first-time visitors get the banner in the initial HTML
+  // (painted with the page instead of popping in after hydration, which made it the late LCP
+  // element). Returning visitors: CONSENT_DECIDED_SCRIPT hides it before first paint and the
+  // effect below unmounts it.
+  const [hasDecision, setHasDecision] = useState(false);
   const [isPreferencesOpen, setIsPreferencesOpen] = useState(false);
   const [draft, setDraft] = useState<ConsentCategoryState>(DENIED_OPTIONAL_CATEGORIES);
 
@@ -143,6 +147,7 @@ export default function CookieConsentManager() {
       {!hasDecision && (
         <section
           ref={bannerRef}
+          data-consent-banner=""
           aria-label={t('cookie_consent.banner.aria')}
           className="fixed inset-x-0 bottom-0 z-[var(--z-consent)] border-t border-white/10 bg-bg-base/95 px-4 py-4 text-white shadow-[0_-24px_80px_-40px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:px-6"
         >

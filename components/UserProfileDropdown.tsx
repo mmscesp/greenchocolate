@@ -5,10 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import {
-  Drawer,
-  DrawerPanelContent,
-} from './ui/drawer';
+import dynamic from 'next/dynamic';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { getUnreadNotificationCount } from '@/app/actions/notifications';
 import { 
@@ -26,6 +23,9 @@ import {
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/hooks/useLanguage';
 
+// vaul drawer: loaded on first open (mobile menu row only).
+const ProfileMenuDrawer = dynamic(() => import('./ProfileMenuDrawer'), { ssr: false });
+
 interface UserProfileDropdownProps {
   className?: string;
   variant?: 'dropdown' | 'mobile-menu-row';
@@ -36,6 +36,9 @@ interface UserProfileDropdownProps {
 export default function UserProfileDropdown({ className = '', variant = 'dropdown', onMobileClose, tone = 'light' }: UserProfileDropdownProps) {
   const { t, language } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  // The drawer is mounted (and its chunk fetched) the first time it opens, then kept for close animations.
+  const [drawerMounted, setDrawerMounted] = useState(false);
+  if (isOpen && variant === 'mobile-menu-row' && !drawerMounted) setDrawerMounted(true);
   const [loading, setLoading] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const previousBodyOverflowRef = useRef<string | null>(null);
@@ -361,19 +364,15 @@ export default function UserProfileDropdown({ className = '', variant = 'dropdow
       )}
 
       {/* Mobile Swipeable Drawer using Vaul */}
-      {variant === 'mobile-menu-row' && (
-        <Drawer open={isOpen} onOpenChange={setIsOpen}>
-          <DrawerPanelContent
-            title={t('profile.nav.title')}
-            description={t('profile.subtitle')}
-            overlayClassName="z-[110]"
-            className="z-[120] glass-dropdown max-h-[90vh] rounded-t-[32px] border-t border-white/10 bg-[#07111b]/95 pb-8"
-          >
-            <div className="flex-1 overflow-y-auto custom-scrollbar">
-              {renderProfileMenuContent()}
-            </div>
-          </DrawerPanelContent>
-        </Drawer>
+      {variant === 'mobile-menu-row' && drawerMounted && (
+        <ProfileMenuDrawer
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          title={t('profile.nav.title')}
+          description={t('profile.subtitle')}
+        >
+          {renderProfileMenuContent()}
+        </ProfileMenuDrawer>
       )}
     </div>
   );

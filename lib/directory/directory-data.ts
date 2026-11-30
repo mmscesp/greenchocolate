@@ -11,6 +11,7 @@ import {
   type ScmScoreBreakdown,
 } from '@/lib/directory/scm-score';
 import { getInstagramUrlFromSocialMedia } from '@/lib/directory/instagram';
+import { cachePublicQuery } from '@/lib/data-cache';
 
 /**
  * Directory read models for the club page upgrade and the ranked Barcelona page.
@@ -60,49 +61,56 @@ function parseNearestMetro(dataProvenance: unknown): NearestMetro | null {
   };
 }
 
+/** Uncached read; throws on DB errors so failures are never cached (see lib/data-cache). */
+async function queryGetClubProfileExtras(clubId: string): Promise<ClubProfileExtras | null> {
+  const club = await prisma.club.findUnique({
+    where: { id: clubId },
+    select: {
+      coverImageUrl: true,
+      slug: true,
+      logoUrl: true,
+      scmRank: true,
+      scmScore: true,
+      scmScoreBreakdown: true,
+      languages: true,
+      minAge: true,
+      vibeTags: true,
+      amenities: true,
+      openingHours: true,
+      dataProvenance: true,
+      photos: {
+        select: { url: true, altText: true, displayOrder: true, isHero: true },
+        orderBy: [{ isHero: 'desc' }, { displayOrder: 'asc' }],
+        take: 24,
+      },
+    },
+  });
+
+  if (!club) {
+    return null;
+  }
+
+  return {
+    photos: club.photos,
+    coverImageUrl: club.coverImageUrl,
+    logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
+    scmRank: club.scmRank,
+    scmScore: club.scmScore,
+    scmScoreBreakdown: parseScmScoreBreakdown(club.scmScoreBreakdown),
+    languages: club.languages.map((code) => code.trim().toLowerCase()).filter(Boolean),
+    minAge: club.minAge,
+    vibeTags: club.vibeTags,
+    amenities: club.amenities,
+    openingHours: club.openingHours,
+    nearestMetro: parseNearestMetro(club.dataProvenance),
+  };
+}
+
+const cachedGetClubProfileExtras = cachePublicQuery(queryGetClubProfileExtras, ['getClubProfileExtras-v1']);
+
 export async function getClubProfileExtras(clubId: string): Promise<ClubProfileExtras | null> {
   try {
-    const club = await prisma.club.findUnique({
-      where: { id: clubId },
-      select: {
-        coverImageUrl: true,
-        slug: true,
-        logoUrl: true,
-        scmRank: true,
-        scmScore: true,
-        scmScoreBreakdown: true,
-        languages: true,
-        minAge: true,
-        vibeTags: true,
-        amenities: true,
-        openingHours: true,
-        dataProvenance: true,
-        photos: {
-          select: { url: true, altText: true, displayOrder: true, isHero: true },
-          orderBy: [{ isHero: 'desc' }, { displayOrder: 'asc' }],
-          take: 24,
-        },
-      },
-    });
-
-    if (!club) {
-      return null;
-    }
-
-    return {
-      photos: club.photos,
-      coverImageUrl: club.coverImageUrl,
-      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
-      scmRank: club.scmRank,
-      scmScore: club.scmScore,
-      scmScoreBreakdown: parseScmScoreBreakdown(club.scmScoreBreakdown),
-      languages: club.languages.map((code) => code.trim().toLowerCase()).filter(Boolean),
-      minAge: club.minAge,
-      vibeTags: club.vibeTags,
-      amenities: club.amenities,
-      openingHours: club.openingHours,
-      nearestMetro: parseNearestMetro(club.dataProvenance),
-    };
+    return await cachedGetClubProfileExtras(clubId);
   } catch (error) {
     console.error('getClubProfileExtras error:', error);
     return null;
@@ -128,53 +136,63 @@ export interface NearbyClub {
 }
 
 /** The `limit` nearest active clubs (haversine) to `origin`, excluding `excludeClubId`. */
+async function queryGetNearbyClubs(
+  origin: { lat: number; lng: number },
+  excludeClubId: string,
+  limit = 6
+): Promise<NearbyClub[]> {
+  const clubs = await prisma.club.findMany({
+    where: { ...PUBLIC_CLUB_WHERE, id: { not: excludeClubId } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      neighborhood: true,
+      coverImageUrl: true,
+      logoUrl: true,
+      images: true,
+      isVerified: true,
+      verificationStatus: true,
+      scmRank: true,
+      scmScore: true,
+      googleRatingSnapshot: true,
+      coordinates: true,
+    },
+  });
+
+  const candidates = clubs.flatMap((club) => {
+    const mapPoint = getPublicClubMapPoint(club.coordinates);
+    if (!mapPoint) return [];
+    return [{
+      id: club.id,
+      slug: club.slug,
+      name: club.name,
+      neighborhood: club.neighborhood,
+      coverImageUrl: club.coverImageUrl,
+      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
+      images: club.images,
+      isVerified: club.isVerified,
+      verificationStatus: club.verificationStatus,
+      scmRank: club.scmRank,
+      scmScore: club.scmScore,
+      googleRating: club.googleRatingSnapshot,
+      mapPoint,
+      point: mapPoint,
+    }];
+  });
+
+  return nearestByDistance(origin, candidates, limit).map(({ point: _point, ...rest }) => rest);
+}
+
+const cachedGetNearbyClubs = cachePublicQuery(queryGetNearbyClubs, ['getNearbyClubs-v1']);
+
 export async function getNearbyClubs(
   origin: { lat: number; lng: number },
   excludeClubId: string,
   limit = 6
 ): Promise<NearbyClub[]> {
   try {
-    const clubs = await prisma.club.findMany({
-      where: { ...PUBLIC_CLUB_WHERE, id: { not: excludeClubId } },
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        neighborhood: true,
-        coverImageUrl: true,
-        logoUrl: true,
-        images: true,
-        isVerified: true,
-        verificationStatus: true,
-        scmRank: true,
-        scmScore: true,
-        googleRatingSnapshot: true,
-        coordinates: true,
-      },
-    });
-
-    const candidates = clubs.flatMap((club) => {
-      const mapPoint = getPublicClubMapPoint(club.coordinates);
-      if (!mapPoint) return [];
-      return [{
-        id: club.id,
-        slug: club.slug,
-        name: club.name,
-        neighborhood: club.neighborhood,
-        coverImageUrl: club.coverImageUrl,
-        logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
-        images: club.images,
-        isVerified: club.isVerified,
-        verificationStatus: club.verificationStatus,
-        scmRank: club.scmRank,
-        scmScore: club.scmScore,
-        googleRating: club.googleRatingSnapshot,
-        mapPoint,
-        point: mapPoint,
-      }];
-    });
-
-    return nearestByDistance(origin, candidates, limit).map(({ point: _point, ...rest }) => rest);
+    return await cachedGetNearbyClubs(origin, excludeClubId, limit);
   } catch (error) {
     console.error('getNearbyClubs error:', error);
     return [];
@@ -247,87 +265,93 @@ const RANKED_SELECT = {
  * row holds the same rank number, the override (the SCM Verified pick) is listed first so it is
  * never silently dropped while ranks are being renumbered.
  */
-export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub[]> {
-  try {
-    const rows = await prisma.club.findMany({
-      where: { ...PUBLIC_CLUB_WHERE, scmRank: { not: null }, city: { slug: citySlug } },
+async function queryGetRankedClubs(citySlug = 'barcelona'): Promise<RankedClub[]> {
+  const rows = await prisma.club.findMany({
+    where: { ...PUBLIC_CLUB_WHERE, scmRank: { not: null }, city: { slug: citySlug } },
+    select: RANKED_SELECT,
+    orderBy: { scmRank: 'asc' },
+  });
+
+  const ranked: RankedClub[] = rows.map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    neighborhood: row.neighborhood,
+    district: row.district,
+    cityName: row.city.name,
+    citySlug: row.city.slug,
+    rank: row.scmRank as number,
+    score: row.scmScore,
+    breakdown: parseScmScoreBreakdown(row.scmScoreBreakdown),
+    googleRating: row.googleRatingSnapshot,
+    googleReviewCount: row.googleReviewCountSnapshot,
+    coverImageUrl: row.coverImageUrl,
+    images: row.images,
+    logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
+    vibeTags: row.vibeTags,
+    amenities: row.amenities,
+    instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
+    shortDescription: row.shortDescription,
+    localizedContent: row.localizedContent,
+    isVerified: row.isVerified,
+    verificationStatus: row.verificationStatus,
+    listingTier: row.listingTier,
+    publicDataReviewedAt: row.publicDataReviewedAt?.toISOString() ?? null,
+    mapPoint: getPublicClubMapPoint(row.coordinates),
+    staticOverride: false,
+  }));
+
+  const takenSlugs = new Set(ranked.map((club) => club.slug));
+  const pendingOverrides = STATIC_RANKED_OVERRIDES.filter((override) => !takenSlugs.has(override.slug));
+
+  if (pendingOverrides.length > 0) {
+    const overrideRows = await prisma.club.findMany({
+      where: { ...PUBLIC_CLUB_WHERE, slug: { in: pendingOverrides.map((o) => o.slug) }, city: { slug: citySlug } },
       select: RANKED_SELECT,
-      orderBy: { scmRank: 'asc' },
     });
 
-    const ranked: RankedClub[] = rows.map((row) => ({
-      id: row.id,
-      slug: row.slug,
-      name: row.name,
-      neighborhood: row.neighborhood,
-      district: row.district,
-      cityName: row.city.name,
-      citySlug: row.city.slug,
-      rank: row.scmRank as number,
-      score: row.scmScore,
-      breakdown: parseScmScoreBreakdown(row.scmScoreBreakdown),
-      googleRating: row.googleRatingSnapshot,
-      googleReviewCount: row.googleReviewCountSnapshot,
-      coverImageUrl: row.coverImageUrl,
-      images: row.images,
-      logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
-      vibeTags: row.vibeTags,
-      amenities: row.amenities,
-      instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
-      shortDescription: row.shortDescription,
-      localizedContent: row.localizedContent,
-      isVerified: row.isVerified,
-      verificationStatus: row.verificationStatus,
-      listingTier: row.listingTier,
-      publicDataReviewedAt: row.publicDataReviewedAt?.toISOString() ?? null,
-      mapPoint: getPublicClubMapPoint(row.coordinates),
-      staticOverride: false,
-    }));
-
-    const takenSlugs = new Set(ranked.map((club) => club.slug));
-    const pendingOverrides = STATIC_RANKED_OVERRIDES.filter((override) => !takenSlugs.has(override.slug));
-
-    if (pendingOverrides.length > 0) {
-      const overrideRows = await prisma.club.findMany({
-        where: { ...PUBLIC_CLUB_WHERE, slug: { in: pendingOverrides.map((o) => o.slug) }, city: { slug: citySlug } },
-        select: RANKED_SELECT,
+    for (const override of pendingOverrides) {
+      const row = overrideRows.find((candidate) => candidate.slug === override.slug);
+      if (!row) continue;
+      ranked.push({
+        id: row.id,
+        slug: row.slug,
+        name: row.name,
+        neighborhood: row.neighborhood,
+        district: row.district,
+        cityName: row.city.name,
+        citySlug: row.city.slug,
+        rank: override.rank,
+        score: override.score,
+        breakdown: override.breakdown,
+        googleRating: row.googleRatingSnapshot ?? override.googleRating,
+        googleReviewCount: row.googleReviewCountSnapshot ?? override.googleReviewCount,
+        coverImageUrl: row.coverImageUrl,
+        images: row.images,
+        logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
+        vibeTags: row.vibeTags,
+        amenities: row.amenities,
+        instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
+        shortDescription: row.shortDescription,
+        localizedContent: row.localizedContent,
+        isVerified: row.isVerified,
+        verificationStatus: row.verificationStatus,
+        listingTier: row.listingTier,
+        publicDataReviewedAt: row.publicDataReviewedAt?.toISOString() ?? new Date(`${override.checkedOn}T00:00:00Z`).toISOString(),
+        mapPoint: getPublicClubMapPoint(row.coordinates),
+        staticOverride: true,
       });
-
-      for (const override of pendingOverrides) {
-        const row = overrideRows.find((candidate) => candidate.slug === override.slug);
-        if (!row) continue;
-        ranked.push({
-          id: row.id,
-          slug: row.slug,
-          name: row.name,
-          neighborhood: row.neighborhood,
-          district: row.district,
-          cityName: row.city.name,
-          citySlug: row.city.slug,
-          rank: override.rank,
-          score: override.score,
-          breakdown: override.breakdown,
-          googleRating: row.googleRatingSnapshot ?? override.googleRating,
-          googleReviewCount: row.googleReviewCountSnapshot ?? override.googleReviewCount,
-          coverImageUrl: row.coverImageUrl,
-          images: row.images,
-          logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
-          vibeTags: row.vibeTags,
-          amenities: row.amenities,
-          instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
-          shortDescription: row.shortDescription,
-          localizedContent: row.localizedContent,
-          isVerified: row.isVerified,
-          verificationStatus: row.verificationStatus,
-          listingTier: row.listingTier,
-          publicDataReviewedAt: row.publicDataReviewedAt?.toISOString() ?? new Date(`${override.checkedOn}T00:00:00Z`).toISOString(),
-          mapPoint: getPublicClubMapPoint(row.coordinates),
-          staticOverride: true,
-        });
-      }
     }
+  }
 
-    return ranked.sort((a, b) => a.rank - b.rank || Number(b.staticOverride) - Number(a.staticOverride));
+  return ranked.sort((a, b) => a.rank - b.rank || Number(b.staticOverride) - Number(a.staticOverride));
+}
+
+const cachedGetRankedClubs = cachePublicQuery(queryGetRankedClubs, ['getRankedClubs-v1']);
+
+export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub[]> {
+  try {
+    return await cachedGetRankedClubs(citySlug);
   } catch (error) {
     console.error('getRankedClubs error:', error);
     return [];

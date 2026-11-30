@@ -41,7 +41,9 @@ export function ClubLogo({ name, logoUrl, size = 64, className = '', priority = 
   if (logoUrl) {
     return (
       <span className={cn('block', frame)} style={{ width: size, height: size, minWidth: size }}>
-        <Image src={logoUrl} alt={`${name} logo`} fill sizes={`${size * 2}px`} className="object-cover" priority={priority} />
+        {/* Fixed-size tile: width/height give a compact 1x/2x srcset (a `fill` + `sizes` image lists
+            every device width, ~2 KB of HTML per tile across long club lists). */}
+        <Image src={logoUrl} alt={`${name} logo`} width={size} height={size} className="h-full w-full object-cover" priority={priority} />
       </span>
     );
   }

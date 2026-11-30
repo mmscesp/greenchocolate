@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import MainNavigation from './MainNavigation';
 import UserProfileDropdown from '@/components/UserProfileDropdown';
 import LanguageSelector from '@/components/LanguageSelector';
@@ -15,7 +14,6 @@ import { isLocale } from '@/lib/i18n-config';
 
 export default function Navbar() {
   const { t, language } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -108,17 +106,12 @@ export default function Navbar() {
 
   return (
     <>
-      <motion.nav
-        initial={false}
-        animate={{
-          y: isScrolled ? pillOffsetY : 0,
+      {/* CSS transition (transition-all) animates the scrolled pill: offset + width. */}
+      <nav
+        style={{
+          transform: isScrolled ? `translateY(${pillOffsetY}px)` : undefined,
           width: isScrolled ? 'min(97vw, 1240px)' : '100%',
         }}
-        transition={
-          shouldReduceMotion
-            ? { duration: 0.2 }
-            : { type: 'spring', stiffness: 300, damping: 30 }
-        }
         className={cn(
           'fixed inset-x-0 mx-auto transition-all duration-500',
           mobileMenuOpen ? 'z-[100]' : 'z-50',
@@ -157,12 +150,7 @@ export default function Navbar() {
           <div className={cn('hidden min-w-0 flex-1 basis-[30%] items-center justify-end gap-1.5 lg:flex xl:gap-2')}>
             <LanguageSelector />
             <UserProfileDropdown />
-            <motion.div
-              whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-              transition={{ duration: 0.2 }}
-              className="inline-block"
-            >
+            <div className="inline-block transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97] motion-reduce:transform-none">
               <Link
                 href={withLocale('/safety-kit')}
                 prefetch={false}
@@ -170,44 +158,35 @@ export default function Navbar() {
               >
                 {t('nav.safety_kit_short')}
               </Link>
-            </motion.div>
+            </div>
           </div>
 
           {/* Mobile Actions Section */}
           <div className="flex lg:hidden items-center gap-1">
-            {/* [motion] */}
-            <motion.button
-              whileHover={shouldReduceMotion ? undefined : { rotate: 5, scale: 1.1 }}
-              whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-              transition={{ duration: 0.2 }}
+            <button
+              type="button"
               onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
               aria-label={mobileMenuOpen ? t('nav.mobile.close_menu') : t('nav.mobile.open_menu')}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-site-menu"
               className={cn(
-                'relative flex h-10 w-10 items-center justify-center rounded-full transition-colors',
+                'relative flex h-10 w-10 items-center justify-center rounded-full transition duration-200 hover:rotate-[5deg] hover:scale-110 active:scale-[0.97] motion-reduce:transform-none',
                 'hover:bg-white/10 text-white'
               )}
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </motion.button>
+            </button>
           </div>
         </div>
-      </motion.nav>
+      </nav>
       {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          // [motion]
-          <motion.div
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -20 }}
-            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -20 }}
-            transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
+      {mobileMenuOpen && (
+          <div
             id="mobile-site-menu"
             role="dialog"
             aria-modal="true"
             aria-label={t('nav.mobile.open_menu')}
-            className="fixed inset-x-0 top-0 z-[90] flex h-[100dvh] flex-col gap-4 overflow-y-auto overscroll-contain glass-liquid px-6 pb-[env(safe-area-inset-bottom,24px)] pt-[calc(env(safe-area-inset-top,0px)+6rem)] md:hidden"
+            className="fixed inset-x-0 top-0 z-[90] flex h-[100dvh] flex-col gap-4 overflow-y-auto overscroll-contain glass-liquid animate-in fade-in slide-in-from-top-5 duration-200 ease-out px-6 pb-[env(safe-area-inset-bottom,24px)] pt-[calc(env(safe-area-inset-top,0px)+6rem)] md:hidden"
           >
             {/* Rich Profile Header & Actions inside Mobile Menu */}
             <div className="pb-4 border-b border-white/10 shrink-0 flex items-center justify-between gap-4">
@@ -242,12 +221,7 @@ export default function Navbar() {
             </div>
 
             <div className="mt-auto pb-8 flex flex-col gap-6 border-t border-white/10 pt-6 shrink-0">
-              <motion.div
-                whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
-                whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-                transition={{ duration: 0.2 }}
-                className="w-full"
-              >
+              <div className="w-full transition-transform duration-200 hover:scale-[1.02] active:scale-[0.97] motion-reduce:transform-none">
                 <Link
                   href={withLocale('/safety-kit')}
                   prefetch={false}
@@ -256,11 +230,10 @@ export default function Navbar() {
                 >
                   {t('nav.safety_kit_short')}
                 </Link>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+      )}
     </>
   );
 }

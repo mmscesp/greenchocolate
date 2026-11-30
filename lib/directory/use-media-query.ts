@@ -21,3 +21,6 @@ export function useMediaQuery(query: string): boolean {
 }
 
 export const DESKTOP_QUERY = '(min-width: 1024px)';
+
+/** Same semantics as framer-motion's useReducedMotion (false on the server / first paint). */
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';

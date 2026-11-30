@@ -51,6 +51,13 @@ function normalizeCategories(categories?: Partial<Record<ConsentCategory, boolea
   };
 }
 
+/**
+ * Inline <script> for the root layout: marks <html data-consent-decided> before first paint when a
+ * current-version decision is stored, so the server-rendered cookie banner never flashes for
+ * returning visitors (globals.css hides [data-consent-banner] under that attribute).
+ */
+export const CONSENT_DECIDED_SCRIPT = `try{var c=JSON.parse(localStorage.getItem(${JSON.stringify(CONSENT_STORAGE_KEY)})||'null');if(c&&c.version===${JSON.stringify(CONSENT_POLICY_VERSION)})document.documentElement.setAttribute('data-consent-decided','')}catch(e){}`;
+
 function parseSnapshot(raw: string | null): ConsentSnapshot | null {
   if (!raw) return null;
 

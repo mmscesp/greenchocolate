@@ -47,6 +47,8 @@ vi.mock('next/headers', () => ({
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
+  // Pass-through: unit tests exercise the uncached query functions.
+  unstable_cache: <T,>(fn: T) => fn,
 }));
 
 vi.mock('server-only', () => ({}));
