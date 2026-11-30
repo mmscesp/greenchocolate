@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ClubCard } from '@/app/actions/clubs';
 import ClubDirectoryMap, { type ClubMapPinMeta } from '@/components/clubs/ClubDirectoryMap';
 import { DEFAULT_CITY_MAP_CENTER, type GeoCoordinate, type PublicClubMapPoint } from '@/lib/club-map';
@@ -98,6 +99,12 @@ interface DirectoryMapProps {
   greedyGestures?: boolean;
   /** Pixels covered at the bottom by floating UI (keeps popups clear of it). */
   bottomInset?: number;
+  /** Static teaser: no gestures, controls or popups (homepage hero). */
+  preview?: boolean;
+  /** Cluster radius in screen px (smaller = more individual logo pins). */
+  clusterRadius?: number;
+  /** Receives the MapLibre map once ready (null on teardown): lets the homepage hero drive the camera. */
+  onMapReady?: (map: MapLibreMap | null) => void;
 }
 
 /** Dark vector club map (logo / rank pins, clustering, popups) for club and ranked pages. */
@@ -115,6 +122,9 @@ export default function DirectoryMap({
   onSelectPin,
   greedyGestures = false,
   bottomInset = 0,
+  preview = false,
+  clusterRadius,
+  onMapReady,
 }: DirectoryMapProps) {
   const clubs = useMemo(() => pins.map(toClubCard), [pins]);
   const pinMeta = useMemo(() => {
@@ -142,6 +152,9 @@ export default function DirectoryMap({
       onSelectClub={onSelectPin}
       greedyGestures={greedyGestures}
       bottomInset={bottomInset}
+      preview={preview}
+      clusterRadius={clusterRadius}
+      onMapReady={onMapReady}
     />
   );
 }

@@ -8,8 +8,14 @@ vi.mock('next/image', () => ({
 }));
 
 vi.mock('@/components/clubs/ClubDirectoryMapView', () => ({
-  default: ({ clubs }: { clubs: ClubCard[] }) => (
-    <div data-testid="club-directory-map-view">Map clubs: {clubs.map((club) => club.name).join(', ')}</div>
+  // The real view renders the H1 in its title strip and the long-form blocks after the list.
+  default: ({ clubs, header, listFooter }: { clubs: ClubCard[]; header: { title: string; rankedHref?: string }; listFooter?: React.ReactNode }) => (
+    <div data-testid="club-directory-map-view">
+      <h1>{header.title}</h1>
+      {header.rankedHref ? <a href={header.rankedHref}>ranking</a> : null}
+      <p>Map clubs: {clubs.map((club) => club.name).join(', ')}</p>
+      {listFooter}
+    </div>
   ),
 }));
 
@@ -164,6 +170,7 @@ describe('ClubsPageClient map mode', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Barcelona Cannabis Clubs & Social Clubs' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ranking' })).toHaveAttribute('href', '/en/spain/barcelona/best-cannabis-clubs');
     expect(screen.queryByRole('button', { name: /grid view/i })).not.toBeInTheDocument();
     expect(screen.getByTestId('club-directory-map-view')).toBeInTheDocument();
     const explainer = screen.getByText('Public Listing').closest('details');

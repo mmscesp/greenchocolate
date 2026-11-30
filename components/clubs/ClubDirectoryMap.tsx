@@ -60,6 +60,18 @@ interface ClubDirectoryMapProps {
   greedyGestures?: boolean;
   /** Cluster radius in screen px. Dense city maps pass a larger value so fewer bubbles compete with the pins. */
   clusterRadius?: number;
+  /** Static teaser (homepage): no gestures, no controls, no popups. The parent links it to the directory. */
+  preview?: boolean;
+  /** Full-height app maps: the wheel zooms right away (the page itself does not scroll behind the map). */
+  wheelZoom?: boolean;
+  /** The parent shows the selected club itself (mobile card carousel): no club popup on the map. */
+  hidePreview?: boolean;
+  /** Soft teal halo on pins, stronger for higher SCM Scores (directory). */
+  scoreGlow?: boolean;
+  /** "Near me": radius (m) of the soft circle drawn around the visitor. 0 = no circle. */
+  userRadiusMeters?: number;
+  /** Called with the MapLibre map once it is ready (and with null when it is removed). Homepage camera tour. */
+  onMapReady?: (map: MapLibreMap | null) => void;
 }
 
 type MapLibreModule = typeof import('maplibre-gl');
@@ -106,8 +118,17 @@ function getPinInnerMarkup(club: ClubCard, rank: number | null | undefined, isFo
   return `<span class="scm-map-marker-mono" style="--pin-hue:${hueFor(club.name)}">${escapeHtml(monogram(club.name) || club.name.charAt(0).toUpperCase())}</span>`;
 }
 
-function getMapPinMarkup(club: ClubCard, options: { rank?: number | null; isFocus: boolean; isVerified: boolean; rankBadges: boolean }): string {
-  const { rank, isFocus, isVerified, rankBadges } = options;
+/** Halo strength for an SCM Score: nothing below 80, then a gentle ramp to 95+. */
+export function getScoreGlowAlpha(score: number | null | undefined): number {
+  if (typeof score !== 'number' || score < 80) return 0;
+  return Math.min(1, (score - 78) / 17);
+}
+
+function getMapPinMarkup(
+  club: ClubCard,
+  options: { rank?: number | null; isFocus: boolean; isVerified: boolean; rankBadges: boolean; glow?: number }
+): string {
+  const { rank, isFocus, isVerified, rankBadges, glow = 0 } = options;
   const showRankBadge = rankBadges && Boolean(rank) && (Boolean(club.logoUrl?.trim()) || isFocus);
   const badge = isVerified
     ? '<span class="scm-map-marker-verified-badge" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M4.2 8.3 6.8 10.9 11.8 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
@@ -119,7 +140,13 @@ function getMapPinMarkup(club: ClubCard, options: { rank?: number | null; isFocu
     : `<span class="scm-map-marker-tip" aria-hidden="true">${escapeHtml(club.name)}</span>`;
   const inner = rankBadges || !rank ? getPinInnerMarkup(club, rank, isFocus) : getPinInnerMarkup(club, null, isFocus);
 
-  return `<span class="scm-map-marker-icon" aria-hidden="true">${inner}</span>${badge}${rankBadge}${label}`;
+  // Score halo: an outer ring + soft bloom, drawn outside the logo tile so it never covers it.
+  const halo =
+    glow > 0 && !isVerified
+      ? `<span class="scm-map-marker-glow" aria-hidden="true" style="position:absolute;inset:-4px;border-radius:9999px;pointer-events:none;box-shadow:0 0 0 2px hsl(var(--brand) / ${(0.25 + glow * 0.45).toFixed(2)}),0 0 ${Math.round(8 + glow * 10)}px ${Math.round(1 + glow * 3)}px hsl(var(--brand) / ${(0.12 + glow * 0.3).toFixed(2)})"></span>`
+      : '';
+
+  return `${halo}<span class="scm-map-marker-icon" aria-hidden="true">${inner}</span>${badge}${rankBadge}${label}`;
 }
 
 function getClusterSize(count: number): number {
@@ -319,6 +346,12 @@ export default function ClubDirectoryMap({
   bottomInset = 0,
   greedyGestures = false,
   clusterRadius = CLUSTER_RADIUS_PX,
+  preview = false,
+  wheelZoom = false,
+  hidePreview = false,
+  scoreGlow = false,
+  userRadiusMeters = 0,
+  onMapReady,
 }: ClubDirectoryMapProps) {
   const { t, language } = useLanguage();
   const translate = useCallback((key: string, fallback: string) => {
@@ -493,10 +526,11 @@ export default function ClubDirectoryMap({
         pitchWithRotate: false,
         renderWorldCopies: false,
         fadeDuration: 150,
+        interactive: !preview,
         // Page scroll must never get trapped: wheel-zoom stays off until the map is clicked;
         // on touch, one finger scrolls the page and two fingers move the map.
-        scrollZoom: false,
-        cooperativeGestures: touch && !greedyGestures,
+        scrollZoom: wheelZoom && !preview,
+        cooperativeGestures: touch && !greedyGestures && !preview,
         locale: {
           'CooperativeGesturesHandler.MobileHelpText': translate('directory.map.two_finger_hint', 'Use two fingers to move the map'),
         },
@@ -547,14 +581,23 @@ export default function ClubDirectoryMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cityCenter.lat, cityCenter.lng]);
 
+  // Hand the ready map to a parent that drives the camera (homepage tour).
+  const onMapReadyRef = useRef(onMapReady);
+  onMapReadyRef.current = onMapReady;
+  useEffect(() => {
+    if (!isMapReady || !mapRef.current) return;
+    onMapReadyRef.current?.(mapRef.current);
+    return () => onMapReadyRef.current?.(null);
+  }, [isMapReady]);
+
   // Disable wheel-zoom again when the pointer leaves the map.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || wheelZoom) return;
     const deactivate = () => mapRef.current?.scrollZoom?.disable?.();
     root.addEventListener('mouseleave', deactivate);
     return () => root.removeEventListener('mouseleave', deactivate);
-  }, []);
+  }, [wheelZoom]);
 
   // Close overlays on a click on the empty map.
   useEffect(() => {
@@ -613,12 +656,12 @@ export default function ClubDirectoryMap({
       center: [position.lng, position.lat],
       zoom: Math.max(map.getZoom(), 14.5),
       // Leave room for the popup: above the pin on wide maps, above the bottom card on narrow ones.
-      offset: width < COMPACT_BREAKPOINT ? [0, -70 - bottomInset / 2] : [0, 80],
+      offset: hidePreview ? [0, -bottomInset / 2] : width < COMPACT_BREAKPOINT ? [0, -70 - bottomInset / 2] : [0, 80],
       duration: shouldReduceMotion ? 0 : 750,
       easing: (time) => 1 - Math.pow(1 - time, 3),
       essential: true,
     });
-  }, [bottomInset, isMapReady, positions, selectedClub, shouldReduceMotion]);
+  }, [bottomInset, hidePreview, isMapReady, positions, selectedClub, shouldReduceMotion]);
 
   // Track the overlay anchor on screen while the map moves.
   useEffect(() => {
@@ -714,7 +757,13 @@ export default function ClubDirectoryMap({
         club.id === selectedClubId && 'scm-map-marker-selected'
       );
       button.style.zIndex = isFocus ? '6' : isVerified ? '5' : rank && rank <= 3 ? '4' : rank && rank <= TOP_RANK_PINNED ? '3' : '1';
-      button.innerHTML = getMapPinMarkup(club, { rank, isFocus, isVerified, rankBadges });
+      button.innerHTML = getMapPinMarkup(club, {
+        rank,
+        isFocus,
+        isVerified,
+        rankBadges,
+        glow: scoreGlow ? getScoreGlowAlpha(pinMeta?.[club.id]?.score) : 0,
+      });
       button.addEventListener('click', (event) => {
         event.stopPropagation();
         selectClub(club.id);
@@ -747,7 +796,7 @@ export default function ClubDirectoryMap({
     };
     // selectedClubId / highlight are applied by the effect below, so selection does not rebuild every marker.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clusters, clubsById, focusClubId, isMapReady, pinMeta, positions, rankBadges, scheduleHoverClear, selectClub, shouldReduceMotion, translate, bottomInset]);
+  }, [clusters, clubsById, focusClubId, isMapReady, pinMeta, positions, rankBadges, scheduleHoverClear, scoreGlow, selectClub, shouldReduceMotion, translate, bottomInset]);
 
   // Reference (landmark) marker: decorative, not clickable, never clustered.
   useEffect(() => {
@@ -778,10 +827,43 @@ export default function ClubDirectoryMap({
     element.setAttribute('aria-label', translate('directory.ui.you_are_here', 'You are here'));
     element.innerHTML = '<span class="scm-map-user-dot" aria-hidden="true"></span>';
     const marker = new maplibre.Marker({ element, anchor: 'center' }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
+
+    // Soft walking-radius circle under the pins (a GeoJSON polygon, so it scales with the map).
+    const sourceId = 'scm-user-radius';
+    const canDraw = userRadiusMeters > 0 && typeof map.addSource === 'function' && typeof map.addLayer === 'function';
+    if (canDraw) {
+      const steps = 64;
+      const latRadius = userRadiusMeters / 111_320;
+      const lngRadius = userRadiusMeters / (111_320 * Math.cos((userLocation.lat * Math.PI) / 180));
+      const ring = Array.from({ length: steps + 1 }, (_, index) => {
+        const angle = (index / steps) * Math.PI * 2;
+        return [userLocation.lng + lngRadius * Math.cos(angle), userLocation.lat + latRadius * Math.sin(angle)];
+      });
+      try {
+        map.addSource(sourceId, { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } } });
+        map.addLayer({ id: `${sourceId}-fill`, type: 'fill', source: sourceId, paint: { 'fill-color': '#3b82f6', 'fill-opacity': 0.07 } });
+        map.addLayer({
+          id: `${sourceId}-line`,
+          type: 'line',
+          source: sourceId,
+          paint: { 'line-color': '#60a5fa', 'line-opacity': 0.45, 'line-width': 1.5, 'line-dasharray': [2, 2] },
+        });
+      } catch {
+        // Style not ready or layer exists: the dot alone is enough.
+      }
+    }
     return () => {
       marker.remove();
+      if (!canDraw) return;
+      try {
+        if (map.getLayer?.(`${sourceId}-line`)) map.removeLayer(`${sourceId}-line`);
+        if (map.getLayer?.(`${sourceId}-fill`)) map.removeLayer(`${sourceId}-fill`);
+        if (map.getSource?.(sourceId)) map.removeSource(sourceId);
+      } catch {
+        // Map already removed.
+      }
     };
-  }, [isMapReady, translate, userLocation]);
+  }, [isMapReady, translate, userLocation, userRadiusMeters]);
 
   // Frame the visitor with their nearest clubs once per new location; far away -> keep the city in view.
   useEffect(() => {
@@ -850,7 +932,7 @@ export default function ClubDirectoryMap({
     ? overlay.ids.map((id) => clubsById.get(id)).filter((club): club is ClubCard => Boolean(club))
     : [];
   const overlayDistance = overlayClub && userLocation ? formatDistance(haversineMeters(userLocation, overlayClub.mapPoint!), language) : null;
-  const overlayContent = overlayClub ? (
+  const overlayContent = overlayClub && !hidePreview ? (
     <ClubMapPopup
       club={overlayClub}
       meta={pinMeta?.[overlayClub.id]}
@@ -911,7 +993,7 @@ export default function ClubDirectoryMap({
         ))}
       </div>
 
-      {mappableClubs.length === 0 ? (
+      {mappableClubs.length === 0 && !preview ? (
         <div className={cn('absolute inset-x-4 top-1/2 z-20 mx-auto max-w-md -translate-y-1/2 p-6 text-center', ds.overlay)}>
           <Info className="mx-auto mb-3 h-7 w-7 text-brand" />
           <h3 className="text-base font-semibold text-white">{t('clubs.map.empty_title')}</h3>
@@ -920,7 +1002,7 @@ export default function ClubDirectoryMap({
       ) : null}
 
       {/* Controls: zoom, show all, near me */}
-      <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
+      <div className={cn('absolute right-3 top-3 z-20 flex flex-col gap-2', preview && 'hidden')}>
         <div className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0c131d]/90 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] backdrop-blur-md">
           <MapControlButton label={translate('directory.map.zoom_in', 'Zoom in')} onClick={() => mapRef.current?.zoomIn({ duration: shouldReduceMotion ? 0 : 250 })}>
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -992,7 +1074,10 @@ export default function ClubDirectoryMap({
       ) : null}
 
       <p
-        className="pointer-events-auto absolute right-2 z-20 flex flex-wrap items-center justify-end gap-x-1.5 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] leading-4 text-zinc-400 backdrop-blur-sm"
+        className={cn(
+          'pointer-events-auto absolute right-2 z-20 flex flex-wrap items-center justify-end gap-x-1.5 rounded-md bg-black/50 px-1.5 py-0.5 text-[10px] leading-4 text-zinc-400 backdrop-blur-sm',
+          preview && 'right-1.5 bg-black/35 px-1 text-[9px] leading-3'
+        )}
         style={{ bottom: 6 + bottomInset }}
       >
         {MAP_ATTRIBUTION_LINKS.map((link) => (

@@ -299,4 +299,28 @@ describe('ClubDirectoryMap', () => {
     );
     expect(await screen.findByRole('status')).toHaveTextContent(/Location is off/);
   });
+  it('draws a score halo on high-scoring public pins only when scoreGlow is on', async () => {
+    const strong = { ...baseClub, id: 'strong', name: 'Strong', isVerified: false, verificationStatus: 'UNVERIFIED' };
+    const { unmount } = render(
+      <ClubDirectoryMap clubs={[strong]} pinMeta={{ strong: { score: 94 } }} rankBadges={false} scoreGlow cityCenter={{ lat: 41.3851, lng: 2.1734 }} />
+    );
+    const marker = await screen.findByRole('button', { name: 'Strong, Public Listing, Eixample' });
+    expect(marker.querySelector('.scm-map-marker-glow')).toBeInTheDocument();
+    unmount();
+
+    render(<ClubDirectoryMap clubs={[strong]} pinMeta={{ strong: { score: 94 } }} rankBadges={false} cityCenter={{ lat: 41.3851, lng: 2.1734 }} />);
+    const plain = await screen.findByRole('button', { name: 'Strong, Public Listing, Eixample' });
+    expect(plain.querySelector('.scm-map-marker-glow')).not.toBeInTheDocument();
+  });
+
+  it('leaves the selected club to the parent (card carousel) when hidePreview is set', async () => {
+    const handleSelectClub = vi.fn();
+    render(<ClubDirectoryMap clubs={[baseClub]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} onSelectClub={handleSelectClub} hidePreview bottomInset={200} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Club 311 Barcelona, Verified Profile, Eixample' }));
+    expect(handleSelectClub).toHaveBeenCalledWith('club-1');
+    expect(screen.queryByRole('article', { name: /Club 311 Barcelona Verified Profile/i })).not.toBeInTheDocument();
+    // The map centres the pin above the carousel.
+    await waitFor(() => expect(mockEaseTo).toHaveBeenCalledWith(expect.objectContaining({ offset: [0, -100] })));
+  });
 });

@@ -4,6 +4,7 @@ import type { ClubCard } from '@/app/actions/clubs';
 import { ClubRowCard, type MetaItem } from '@/components/directory/ui';
 import { useLanguage } from '@/hooks/useLanguage';
 import { cleanCardTagline } from '@/lib/directory/card-tagline';
+import { MAX_WALKING_MINUTES, estimateWalkingMinutes, formatDistance } from '@/lib/geo/distance';
 import { isLocale } from '@/lib/i18n-config';
 import { getCardLocationLabel, getClubStatusLabel, sanitizePublicClubCopy } from '@/lib/public-club-safety';
 
@@ -14,9 +15,19 @@ interface ClubMapListCardProps {
   onHoverChange?: (clubId: string, hovered: boolean) => void;
   rank?: number | null;
   score?: number | null;
-  /** "650 m" once the visitor used "Near me". */
+  /** "650 m" once the visitor used "Near me" (ignored when `meters` is given). */
   distanceLabel?: string | null;
+  /** Straight-line distance from the visitor: shown as walking minutes ("8 min walk"), else km. */
+  meters?: number | null;
   className?: string;
+  headingLevel?: 'h2' | 'h3';
+}
+
+/** "8 min walk" up to 45 minutes, then the distance ("4.2 km"). */
+export function formatWalkLabel(meters: number, language: string, template: string): string {
+  const minutes = estimateWalkingMinutes(meters);
+  if (minutes <= MAX_WALKING_MINUTES && template.includes('{{minutes}}')) return template.replace('{{minutes}}', String(minutes));
+  return formatDistance(meters, language);
 }
 
 /** Card tagline: localized one-liner, else the legacy short description (never the long description). */
@@ -32,7 +43,16 @@ const formatCompact = (value: number, language: string) =>
   new Intl.NumberFormat(language, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
 
 /** Directory list card (map view): the shared club card anatomy, synced with the map on hover. */
-export default function ClubMapListCard({ club, highlighted = false, onHoverChange, score, distanceLabel, className }: ClubMapListCardProps) {
+export default function ClubMapListCard({
+  club,
+  highlighted = false,
+  onHoverChange,
+  score,
+  distanceLabel,
+  meters,
+  className,
+  headingLevel,
+}: ClubMapListCardProps) {
   const { t, language } = useLanguage();
   const verified = getClubStatusLabel(club) === 'Verified Profile';
   const locationLabel = getCardLocationLabel({ neighborhood: club.neighborhood, cityName: club.cityName });
@@ -42,7 +62,8 @@ export default function ClubMapListCard({ club, highlighted = false, onHoverChan
   const reviews = club.googleReviewCountSnapshot ?? null;
 
   const meta: MetaItem[] = [];
-  if (distanceLabel) meta.push({ kind: 'walk', text: distanceLabel, strong: true });
+  const walkText = typeof meters === 'number' ? formatWalkLabel(meters, language, t('directory.walk_minutes')) : distanceLabel;
+  if (walkText) meta.push({ kind: 'walk', text: walkText, strong: true });
   else if (locationLabel) meta.push({ kind: 'area', text: locationLabel });
   if (rating) {
     const ratingText = formatRating(rating, language);
@@ -72,6 +93,7 @@ export default function ClubMapListCard({ club, highlighted = false, onHoverChan
       highlighted={highlighted}
       onHoverChange={onHoverChange ? (hovered) => onHoverChange(club.id, hovered) : undefined}
       className={className}
+      headingLevel={headingLevel}
     />
   );
 }

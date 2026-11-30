@@ -28,11 +28,7 @@ for (const locale of locales) {
     const navFits = await nav.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(navFits).toBeTruthy();
 
-    // Desktop CTA group intentionally fades in during the scroll-driven Act 2 sequence.
-    await page.evaluate(() => {
-      window.scrollTo({ top: Math.round(window.innerHeight * 0.85), behavior: 'instant' });
-    });
-
+    // Directory-first hero: "Open the map" + "Near me" sit under the search, visible on load.
     const ctaGroup = page.getByTestId('hero-desktop-cta-group');
     await expect(ctaGroup).toBeVisible({ timeout: 10000 });
 

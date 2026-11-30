@@ -154,7 +154,8 @@ export default async function CityClubsPage({ params }: PageProps) {
         rankedHref={rankedClubs.length > 0 ? `/${lang}${BARCELONA_RANKED_PAGE_PATH}` : undefined}
         rankedTeaser={
           hubLinks && (hubLinks.landmarks.length > 0 || hubLinks.areas.length > 0) ? (
-            <section aria-labelledby="city-hubs-heading">
+            // Keyed: this server element is rendered inside a client children list (React key warning otherwise).
+            <section key="city-hubs" aria-labelledby="city-hubs-heading">
               <SectionHeading id="city-hubs-heading">{dt('seo.city_hub.explore_heading')}</SectionHeading>
               <div className="space-y-3">
                 <HubLinkChips items={hubLinks.landmarks} />
