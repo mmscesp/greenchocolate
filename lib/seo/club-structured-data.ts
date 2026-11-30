@@ -24,6 +24,10 @@ export interface ClubLocalBusinessInput {
   website?: string | null;
   socialMedia?: Record<string, string> | null;
   images?: Array<string | null | undefined>;
+  /** Absolute logo URL (public listings). */
+  logo?: string | null;
+  /** schema.org OpeningHoursSpecification entries; only pass hours the page shows. */
+  openingHoursSpecification?: Array<Record<string, string>>;
   statusLabel?: string;
 }
 
@@ -79,6 +83,7 @@ export function buildClubLocalBusinessJsonLd(input: ClubLocalBusinessInput): Rec
     url: input.url,
     ...(description ? { description } : {}),
     ...(images.length > 0 ? { image: images.length === 1 ? images[0] : images } : {}),
+    ...(input.logo ? { logo: input.logo } : {}),
     address: {
       '@type': 'PostalAddress',
       ...(streetAddress ? { streetAddress } : {}),
@@ -99,6 +104,9 @@ export function buildClubLocalBusinessJsonLd(input: ClubLocalBusinessInput): Rec
     ...(neighborhood ? { areaServed: { '@type': 'Place', name: `${neighborhood}, ${cityName}` } } : {}),
     ...(telephone ? { telephone } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
+    ...(input.openingHoursSpecification && input.openingHoursSpecification.length > 0
+      ? { openingHoursSpecification: input.openingHoursSpecification }
+      : {}),
     ...(input.statusLabel
       ? {
           additionalProperty: [

@@ -1,5 +1,4 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { ClubCard } from '@/app/actions/clubs';
 import ClubsPageClient from './ClubsPageClient';
 
@@ -143,7 +142,7 @@ describe('ClubsPageClient map mode', () => {
     expect(screen.queryByTestId('filter-bar')).not.toBeInTheDocument();
   });
 
-  it('keeps grid view available from the view toggle', async () => {
+  it('is map-first: compact header with one H1, no grid toggle, explainer collapsed lower down', () => {
     render(
       <ClubsPageClient
         initialClubs={[club]}
@@ -157,15 +156,18 @@ describe('ClubsPageClient map mode', () => {
           backLabel: 'Back to Barcelona',
           title: 'Barcelona Club Directory',
           subtitle: 'Profiles in Barcelona.',
+          heading: { before: 'Barcelona ', highlight: 'Cannabis Clubs', after: ' & Social Clubs' },
         }}
         cityCenter={{ lat: 41.3851, lng: 2.1734 }}
+        rankedHref="/en/spain/barcelona/best-cannabis-clubs"
       />
     );
 
-    await userEvent.click(screen.getByRole('button', { name: /grid view/i }));
-
-    expect(screen.getByTestId('filter-bar')).toBeInTheDocument();
-    expect(screen.getByText('Club 311 Barcelona')).toBeInTheDocument();
-    expect(screen.queryByTestId('club-directory-map-view')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Barcelona Cannabis Clubs & Social Clubs' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /grid view/i })).not.toBeInTheDocument();
+    expect(screen.getByTestId('club-directory-map-view')).toBeInTheDocument();
+    const explainer = screen.getByText('Public Listing').closest('details');
+    expect(explainer).not.toBeNull();
+    expect(explainer).not.toHaveAttribute('open');
   });
 });

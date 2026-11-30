@@ -31,9 +31,9 @@ describe('parseScmScoreBreakdown', () => {
 });
 
 describe('STATIC_RANKED_OVERRIDES', () => {
-  it('keeps Club 311 at rank 32 with a breakdown that sums to its score', () => {
+  it('pins Club 311 at rank 1 with a breakdown that sums to its score', () => {
     const club311 = STATIC_RANKED_OVERRIDES.find((entry) => entry.slug === 'club-311-barcelona');
-    expect(club311?.rank).toBe(32);
+    expect(club311?.rank).toBe(1);
     const sum = Object.values(club311!.breakdown).reduce((acc, value) => acc + value, 0);
     expect(sum).toBe(club311!.score);
   });

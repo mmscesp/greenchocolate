@@ -220,9 +220,7 @@ export default function Navbar() {
             </div>
 
             <div className="flex flex-col gap-4 text-xl font-semibold text-white/90 pt-2 shrink-0">
-              <Link href={withLocale('/safety-kit')} prefetch={false} onClick={closeMobileMenu} className="text-brand hover:text-brand-light transition-colors">
-                {t('nav.safety_kit_short')}
-              </Link>
+              {/* Safety Kit is the button at the bottom of the menu; no second link here. */}
               <Link href={withLocale('/spain/barcelona')} prefetch={false} onClick={closeMobileMenu} className="hover:text-white transition-colors">
                 {t('nav.barcelona')}
               </Link>

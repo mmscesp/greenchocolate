@@ -1,11 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { motion, useDragControls, useReducedMotion } from 'framer-motion';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { animate, motion, useDragControls, useMotionValue, useReducedMotion } from 'framer-motion';
+import { Search, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import type { ClubCard } from '@/app/actions/clubs';
-import ClubDirectoryMap from '@/components/clubs/ClubDirectoryMap';
+import ClubDirectoryMap, { type ClubMapPinMeta } from '@/components/clubs/ClubDirectoryMap';
 import ClubMapListCard from '@/components/clubs/ClubMapListCard';
-import { Button } from '@/components/ui/button';
+import { ds } from '@/components/directory/ui';
+import { TagIcon } from '@/components/directory/card-parts';
 import {
   Dialog,
   DialogContent,
@@ -16,7 +18,11 @@ import {
 } from '@/components/ui/dialog';
 import { useLanguage } from '@/hooks/useLanguage';
 import type { GeoCoordinate } from '@/lib/club-map';
-import { HelpCircle, MapPin, Search, ShieldCheck, SlidersHorizontal, Zap } from '@/lib/icons';
+import { resolveClubTags } from '@/lib/directory/tags';
+import { DESKTOP_QUERY, useMediaQuery } from '@/lib/directory/use-media-query';
+import { useUserLocation } from '@/lib/directory/use-user-location';
+import { formatDistance, haversineMeters } from '@/lib/geo/distance';
+import { isLocale } from '@/lib/i18n-config';
 import type { FilterOptions } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -29,9 +35,11 @@ interface ClubDirectoryMapViewProps {
   amenities: string[];
   vibes: string[];
   loading?: boolean;
+  /** SCM rank / score per club id (score ring on cards and popups). */
+  pinMeta?: Record<string, ClubMapPinMeta>;
 }
 
-type MobileSheetState = 'collapsed' | 'mid' | 'expanded';
+type SheetState = 'peek' | 'mid' | 'full';
 
 const EMPTY_FILTERS: FilterOptions = {
   neighborhood: '',
@@ -42,445 +50,228 @@ const EMPTY_FILTERS: FilterOptions = {
   rating: 0,
 };
 
+/** Visible sheet height on mobile: peek shows the handle + result count, mid ~ half, full leaves the map edge. */
+const PEEK_PX = 84;
+/** Sheet header (handle + count) + toolbar (search + chips) above the scrolling list. */
+const SHEET_CHROME_PX = 190;
+const FULL_GAP_PX = 64;
+
 function countActiveFilters(filters: FilterOptions): number {
-  return [
-    filters.neighborhood ? 1 : 0,
-    filters.amenities.length,
-    filters.vibes.length,
-    filters.isVerified ? 1 : 0,
-  ].reduce((total, value) => total + value, 0);
+  return [filters.neighborhood ? 1 : 0, filters.amenities.length, filters.vibes.length, filters.isVerified ? 1 : 0].reduce(
+    (total, value) => total + value,
+    0
+  );
 }
 
 function matchesSearch(club: ClubCard, query: string): boolean {
   const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) {
-    return true;
-  }
-
-  const searchable = [
-    club.name,
-    club.neighborhood,
-    club.cityName,
-    club.district,
-    ...club.amenities,
-    ...club.vibeTags,
-  ]
+  if (!normalizedQuery) return true;
+  return [club.name, club.neighborhood, club.cityName, club.district, ...club.amenities, ...club.vibeTags]
     .filter(Boolean)
     .join(' ')
-    .toLowerCase();
-
-  return searchable.includes(normalizedQuery);
+    .toLowerCase()
+    .includes(normalizedQuery);
 }
 
-function MapModeControls({
+function Chip({
+  active,
+  onClick,
+  children,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      aria-label={label}
+      onClick={onClick}
+      className={cn(ds.chip, active ? ds.chipActive : ds.chipIdle, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand')}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Toolbar({
   query,
   onQueryChange,
   filters,
   onFiltersChange,
-  neighborhoods,
-  amenities,
-  vibes,
-  totalResults,
-  visibleResults,
-  mappableResults,
-  hideHeader = false,
+  onOpenFilters,
 }: {
   query: string;
-  onQueryChange: (query: string) => void;
+  onQueryChange: (value: string) => void;
   filters: FilterOptions;
   onFiltersChange: (filters: FilterOptions) => void;
-  neighborhoods: string[];
-  amenities: string[];
-  vibes: string[];
-  totalResults: number;
-  visibleResults: number;
-  mappableResults: number;
-  hideHeader?: boolean;
+  onOpenFilters: () => void;
 }) {
   const { t } = useLanguage();
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [recommendationOpen, setRecommendationOpen] = useState(false);
-  const activeFilterCount = countActiveFilters(filters);
-  const translate = (key: string, fallback: string) => {
+  const tr = (key: string, fallback: string) => {
     const value = t(key);
     return value === key ? fallback : value;
   };
-  const recommendationInfoTitle = translate('clubs.map.recommendation_info_title', 'How recommendations work');
-  const recommendationInfoBody = translate(
-    'clubs.map.recommendation_info_body',
-    'Recommendations consider verified profiles, profile quality, real review signals, location relevance, and your active filters.'
-  );
-  const verifiedShortLabel = translate('filters.verified_short', 'Verified');
-  const filtersTitle = translate('filters.title', 'Filters');
-
-  const updateFilter = <K extends keyof FilterOptions>(key: K, value: FilterOptions[K]) => {
-    onFiltersChange({ ...filters, [key]: value });
-  };
-
-  const addArrayFilter = (key: 'amenities' | 'vibes', value: string) => {
-    if (!value || filters[key].includes(value)) {
-      return;
-    }
-
-    updateFilter(key, [...filters[key], value]);
-  };
-
-  const removeArrayFilter = (key: 'amenities' | 'vibes', value: string) => {
-    updateFilter(key, filters[key].filter((item) => item !== value));
-  };
-
-  const clearAll = () => {
-    onQueryChange('');
-    onFiltersChange(EMPTY_FILTERS);
-  };
-
-  const FilterChip = ({
-    label,
-    active,
-    onClick,
-  }: {
-    label: string;
-    active: boolean;
-    onClick: () => void;
-  }) => (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'min-h-10 rounded-full border px-3 text-sm font-bold transition-colors',
-        active
-          ? 'border-brand/60 bg-brand text-black shadow-[0_0_24px_rgba(0,201,177,0.18)]'
-          : 'border-white/10 bg-white/[0.045] text-zinc-300 hover:border-brand/35 hover:text-white'
-      )}
-    >
-      {label}
-    </button>
-  );
+  const filterCount = countActiveFilters({ ...filters, isVerified: false });
 
   return (
     <div className="space-y-3">
-      {hideHeader ? null : (
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.22em] text-brand">{t('clubs.map.workspace_label')}</p>
-            <div className="relative mt-1 flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-lg font-black leading-6 text-white">{t('clubs.map.workspace_title')}</h2>
-              <button
-                type="button"
-                aria-label={recommendationInfoTitle}
-                aria-expanded={recommendationOpen}
-                onClick={() => setRecommendationOpen((open) => !open)}
-                className="inline-flex h-5 w-5 shrink-0 items-center justify-center text-zinc-500 transition-colors hover:text-brand"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-              </button>
-              {recommendationOpen ? (
-                <div className="absolute left-0 top-9 z-40 w-72 rounded-2xl border border-white/10 bg-[#090d13]/96 p-4 text-left shadow-[0_22px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl">
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-brand">
-                    {recommendationInfoTitle}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-zinc-300">
-                    {recommendationInfoBody}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.045] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-zinc-400">
-            {visibleResults} {t('clubs.map.results')}
-          </span>
-        </div>
-      </div>
-      )}
-
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+      <label className="relative block">
+        <span className="sr-only">{tr('directory.ui.search', 'Search clubs or areas')}</span>
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
         <input
           type="search"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={t('clubs.map.search_placeholder')}
-          className="h-11 w-full rounded-2xl border border-white/10 bg-white/[0.055] pl-10 pr-4 text-sm font-semibold text-white outline-none transition-colors placeholder:text-zinc-600 hover:border-brand/35 focus:border-brand/70"
+          placeholder={tr('directory.ui.search', 'Search clubs or areas')}
+          className="h-11 w-full rounded-full border border-white/[0.1] bg-white/[0.05] pl-11 pr-4 text-[15px] text-white outline-none transition-colors placeholder:text-zinc-400 hover:border-white/20 focus:border-brand/70 focus:bg-white/[0.07]"
         />
-      </div>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <Button
-          type="button"
-          variant={filters.isVerified ? 'primary' : 'secondary'}
-          size="sm"
-          onClick={() => updateFilter('isVerified', !filters.isVerified)}
-          className="h-10 justify-center rounded-full px-3 text-[10px] font-black uppercase tracking-[0.12em]"
-        >
-          <ShieldCheck className="h-4 w-4" />
-          <span>{verifiedShortLabel}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          aria-label={filtersTitle}
-          onClick={() => setFiltersOpen(true)}
-          className={cn(
-            'relative h-10 w-10 rounded-full p-0',
-            activeFilterCount > 0
-              ? 'border-brand/60 bg-brand/[0.14] text-brand shadow-[0_0_24px_rgba(0,201,177,0.16)]'
-              : 'text-zinc-400'
-          )}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {activeFilterCount > 0 ? (
-            <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-brand shadow-[0_0_10px_rgba(0,201,177,0.9)]" />
+      </label>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <Chip active={filters.isVerified} onClick={() => onFiltersChange({ ...filters, isVerified: !filters.isVerified })}>
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          {tr('directory.ui.verified_only', 'Verified')}
+        </Chip>
+        <Chip active={filterCount > 0} onClick={onOpenFilters}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {tr('directory.ui.filters', 'Filters')}
+          {filterCount > 0 ? (
+            <span className="ml-0.5 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-black/80 px-1 text-[11px] font-bold tabular-nums text-white">
+              {filterCount}
+            </span>
           ) : null}
-        </Button>
+        </Chip>
       </div>
-
-      <Dialog open={filtersOpen} onOpenChange={setFiltersOpen}>
-        <DialogContent
-          closeLabel={t('common.close')}
-          className="flex max-h-[min(82svh,46rem)] flex-col gap-0 overflow-hidden rounded-[2rem] border-white/10 bg-[#070b10]/98 p-0 text-white shadow-[0_30px_100px_rgba(0,0,0,0.72)] backdrop-blur-2xl sm:max-w-[46rem]"
-        >
-          <DialogHeader className="shrink-0 border-b border-white/10 bg-[radial-gradient(circle_at_20%_0%,rgba(0,201,177,0.16),transparent_42%)] px-6 pb-5 pt-6 text-left">
-            <div className="flex items-start justify-between gap-6 pr-8">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.22em] text-brand">{t('clubs.map.workspace_label')}</p>
-                <DialogTitle className="mt-1 text-2xl font-black text-white">{filtersTitle}</DialogTitle>
-              </div>
-            </div>
-            <DialogDescription className="sr-only">
-              {visibleResults} {t('clubs.map.results')} · {mappableResults} {t('clubs.map.pins')} · {totalResults} {t('clubs.map.total')}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
-            <section className="rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-4">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-xs font-black uppercase tracking-[0.18em] text-zinc-300">{t('filters.neighborhood')}</h3>
-                {filters.neighborhood ? (
-                  <button
-                    type="button"
-                    onClick={() => updateFilter('neighborhood', '')}
-                    className="text-xs font-bold text-brand hover:text-brand-light"
-                  >
-                    {t('filters.clear_all')}
-                  </button>
-                ) : null}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {neighborhoods.map((neighborhood) => (
-                  <FilterChip
-                    key={neighborhood}
-                    label={neighborhood}
-                    active={filters.neighborhood === neighborhood}
-                    onClick={() => updateFilter('neighborhood', filters.neighborhood === neighborhood ? '' : neighborhood)}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-4">
-              <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-300">{t('filters.amenities')}</h3>
-              <div className="flex flex-wrap gap-2">
-                {amenities.map((amenity) => (
-                  <FilterChip
-                    key={amenity}
-                    label={amenity}
-                    active={filters.amenities.includes(amenity)}
-                    onClick={() => filters.amenities.includes(amenity)
-                      ? removeArrayFilter('amenities', amenity)
-                      : addArrayFilter('amenities', amenity)}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-4">
-              <h3 className="mb-3 text-xs font-black uppercase tracking-[0.18em] text-zinc-300">{t('filters.vibes')}</h3>
-              <div className="flex flex-wrap gap-2">
-                {vibes.map((vibe) => (
-                  <FilterChip
-                    key={vibe}
-                    label={vibe}
-                    active={filters.vibes.includes(vibe)}
-                    onClick={() => filters.vibes.includes(vibe)
-                      ? removeArrayFilter('vibes', vibe)
-                      : addArrayFilter('vibes', vibe)}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[1.25rem] border border-white/10 bg-white/[0.035] p-4">
-              <button
-                type="button"
-                aria-pressed={filters.isVerified}
-                onClick={() => updateFilter('isVerified', !filters.isVerified)}
-                className="flex w-full items-center justify-between gap-4 text-left"
-              >
-                <span>
-                  <span className="block text-sm font-black uppercase tracking-[0.16em] text-white">{t('filters.verified_only')}</span>
-                  <span className="mt-1 block text-sm text-zinc-500">{t('clubs.map.sort_verified')}</span>
-                </span>
-                <span
-                  className={cn(
-                    'inline-flex h-8 w-14 items-center rounded-full border p-1 transition-colors',
-                    filters.isVerified ? 'border-brand bg-brand/25' : 'border-white/10 bg-white/[0.04]'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-6 w-6 rounded-full transition-transform',
-                      filters.isVerified ? 'translate-x-6 bg-brand' : 'translate-x-0 bg-zinc-500'
-                    )}
-                  />
-                </span>
-              </button>
-            </section>
-          </div>
-
-          <DialogFooter className="shrink-0 flex-row items-center justify-between border-t border-white/10 bg-[#080a0f]/96 px-6 pb-5 pt-4 sm:space-x-0">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={clearAll}
-              className="h-10 rounded-full px-2 text-sm font-semibold text-zinc-400 hover:bg-transparent hover:text-white"
-            >
-              {t('filters.clear_all')}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => setFiltersOpen(false)}
-              className="h-10 rounded-full px-10 font-black uppercase tracking-[0.14em]"
-            >
-              {t('common.apply')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
 
-function MobileMapSheet({
-  query,
-  onQueryChange,
+function ResultLine({ count, sortedByDistance, loading }: { count: number; sortedByDistance: boolean; loading: boolean }) {
+  const { t } = useLanguage();
+  const tr = (key: string, fallback: string) => {
+    const value = t(key);
+    return value === key ? fallback : value;
+  };
+  return (
+    <p className="flex items-baseline gap-2" aria-live="polite">
+      <span className="text-[15px] font-semibold text-white">
+        {tr('directory.ui.clubs_count', '{{count}} clubs').replace('{{count}}', String(count))}
+      </span>
+      <span className={cn(ds.meta, 'truncate')}>
+        {sortedByDistance ? tr('directory.ui.sorted_distance', 'Nearest first') : tr('directory.ui.sorted_rank', 'Ranked by SCM Score')}
+      </span>
+      {loading ? <span className="ml-auto h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-brand" aria-hidden="true" /> : null}
+    </p>
+  );
+}
+
+function FilterGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-3 text-[13px] font-semibold text-zinc-300">{title}</h3>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
+
+function FiltersDialog({
+  open,
+  onOpenChange,
   filters,
   onFiltersChange,
   neighborhoods,
   amenities,
   vibes,
-  totalResults,
-  visibleResults,
-  mappableResults,
-  list,
-  sheetState,
-  onSheetStateChange,
+  resultCount,
 }: {
-  query: string;
-  onQueryChange: (query: string) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   filters: FilterOptions;
   onFiltersChange: (filters: FilterOptions) => void;
   neighborhoods: string[];
   amenities: string[];
   vibes: string[];
-  totalResults: number;
-  visibleResults: number;
-  mappableResults: number;
-  list: ReactNode;
-  sheetState: MobileSheetState;
-  onSheetStateChange: (state: MobileSheetState) => void;
+  resultCount: number;
 }) {
-  const { t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
-  const dragControls = useDragControls();
-  const dragStartedRef = useRef(false);
-  const sheetHeights: Record<MobileSheetState, string> = {
-    collapsed: '6.75rem',
-    mid: '44svh',
-    expanded: '78svh',
+  const { t, language } = useLanguage();
+  const locale = isLocale(language) ? language : 'en';
+  const tr = (key: string, fallback: string) => {
+    const value = t(key);
+    return value === key ? fallback : value;
   };
-
-  const snapByDrag = (offsetY: number) => {
-    if (offsetY < -42) {
-      onSheetStateChange(sheetState === 'collapsed' ? 'mid' : 'expanded');
-      return;
-    }
-
-    if (offsetY > 42) {
-      onSheetStateChange(sheetState === 'expanded' ? 'mid' : 'collapsed');
-    }
+  const vibeTags = resolveClubTags({ vibeTags: vibes }, locale);
+  const amenityTags = resolveClubTags({ amenities }, locale);
+  const toggle = (key: 'amenities' | 'vibes', value: string) => {
+    const current = filters[key];
+    onFiltersChange({ ...filters, [key]: current.includes(value) ? current.filter((item) => item !== value) : [...current, value] });
   };
 
   return (
-    <motion.div
-      className="absolute inset-x-0 bottom-0 z-30 flex overflow-hidden rounded-t-[1.65rem] border border-white/12 bg-[#080a0f] text-white shadow-[0_-24px_70px_rgba(0,0,0,0.55)] lg:hidden"
-      initial={false}
-      animate={{ height: sheetHeights[sheetState] }}
-      transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 42, mass: 0.9 }}
-      drag="y"
-      dragControls={dragControls}
-      dragListener={false}
-      dragConstraints={{ top: 0, bottom: 0 }}
-      dragElastic={0.06}
-      onDragStart={() => {
-        dragStartedRef.current = true;
-      }}
-      onDragEnd={(_, info) => {
-        snapByDrag(info.offset.y);
-        window.setTimeout(() => {
-          dragStartedRef.current = false;
-        }, 250);
-      }}
-    >
-      <div className="flex min-h-0 w-full flex-col">
-        <button
-          type="button"
-          aria-label={t('clubs.map.workspace_title')}
-          onClick={() => {
-            if (dragStartedRef.current) {
-              dragStartedRef.current = false;
-              return;
-            }
-            onSheetStateChange(sheetState === 'collapsed' ? 'mid' : 'collapsed');
-          }}
-          onPointerDown={(event) => {
-            dragControls.start(event);
-          }}
-          className="shrink-0 px-5 pb-3 pt-2 text-left"
-        >
-          <span className="mx-auto mb-4 block h-1.5 w-12 rounded-full bg-white/18" />
-          <span className="block text-[10px] font-black uppercase tracking-[0.22em] text-brand">
-            {t('clubs.map.workspace_label')}
-          </span>
-        </button>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        closeLabel={t('common.close')}
+        className="flex max-h-[min(86svh,44rem)] flex-col gap-0 overflow-hidden rounded-2xl border-white/[0.1] bg-[#0c131d] p-0 text-white shadow-[0_30px_90px_rgba(0,0,0,0.7)] sm:max-w-[40rem]"
+      >
+        <DialogHeader className="shrink-0 border-b border-white/[0.08] px-5 pb-4 pt-5 text-left">
+          <DialogTitle className="text-lg font-semibold text-white">{tr('directory.ui.filters', 'Filters')}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {tr('directory.ui.clubs_count', '{{count}} clubs').replace('{{count}}', String(resultCount))}
+          </DialogDescription>
+        </DialogHeader>
 
-        {sheetState === 'collapsed' ? null : (
-          <>
-            <div className="shrink-0 border-b border-white/10 px-5 pb-4">
-              <MapModeControls
-                query={query}
-                onQueryChange={onQueryChange}
-                filters={filters}
-                onFiltersChange={onFiltersChange}
-                neighborhoods={neighborhoods}
-                amenities={amenities}
-                vibes={vibes}
-                totalResults={totalResults}
-                visibleResults={visibleResults}
-                mappableResults={mappableResults}
-                hideHeader
-              />
-            </div>
-            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-3">
-              {list}
-            </div>
-          </>
-        )}
-      </div>
-    </motion.div>
+        <div className="no-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5">
+          {neighborhoods.length > 0 ? (
+            <FilterGroup title={tr('directory.ui.area', 'Area')}>
+              {neighborhoods.map((neighborhood) => (
+                <Chip
+                  key={neighborhood}
+                  active={filters.neighborhood === neighborhood}
+                  onClick={() => onFiltersChange({ ...filters, neighborhood: filters.neighborhood === neighborhood ? '' : neighborhood })}
+                >
+                  {neighborhood}
+                </Chip>
+              ))}
+            </FilterGroup>
+          ) : null}
+          {vibeTags.length > 0 ? (
+            <FilterGroup title={tr('directory.ui.vibe', 'Vibe')}>
+              {vibeTags.map((tag) => (
+                <Chip key={tag.key} active={filters.vibes.includes(tag.key)} onClick={() => toggle('vibes', tag.key)}>
+                  <TagIcon name={tag.icon} className="h-4 w-4" />
+                  {tag.label}
+                </Chip>
+              ))}
+            </FilterGroup>
+          ) : null}
+          {amenityTags.length > 0 ? (
+            <FilterGroup title={tr('directory.ui.amenities', 'Amenities')}>
+              {amenityTags.map((tag) => (
+                <Chip key={tag.key} active={filters.amenities.includes(tag.key)} onClick={() => toggle('amenities', tag.key)}>
+                  <TagIcon name={tag.icon} className="h-4 w-4" />
+                  {tag.label}
+                </Chip>
+              ))}
+            </FilterGroup>
+          ) : null}
+        </div>
+
+        <DialogFooter className="shrink-0 flex-row items-center justify-between gap-3 border-t border-white/[0.08] px-5 py-4 sm:space-x-0">
+          <button
+            type="button"
+            onClick={() => onFiltersChange({ ...EMPTY_FILTERS, isVerified: filters.isVerified })}
+            className="h-11 rounded-full px-3 text-sm font-semibold text-zinc-300 underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {tr('directory.ui.clear', 'Clear')}
+          </button>
+          <button type="button" onClick={() => onOpenChange(false)} className={cn(ds.btnPrimary, 'px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white')}>
+            {tr('directory.ui.show_results', 'Show {{count}} clubs').replace('{{count}}', String(resultCount))}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -493,141 +284,247 @@ export default function ClubDirectoryMapView({
   amenities,
   vibes,
   loading = false,
+  pinMeta,
 }: ClubDirectoryMapViewProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const tr = (key: string, fallback: string) => {
+    const value = t(key);
+    return value === key ? fallback : value;
+  };
+  const shouldReduceMotion = useReducedMotion();
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const geo = useUserLocation();
   const [query, setQuery] = useState('');
   const [selectedClubId, setSelectedClubId] = useState<string | null>(null);
-  const [mobileSheetState, setMobileSheetState] = useState<MobileSheetState>('mid');
-  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false);
-  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const [listHoverId, setListHoverId] = useState<string | null>(null);
+  const [mapHoverId, setMapHoverId] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sheet, setSheet] = useState<SheetState>('mid');
+  const [sectionHeight, setSectionHeight] = useState(0);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const desktopListRef = useRef<HTMLDivElement | null>(null);
+  const sheetListRef = useRef<HTMLDivElement | null>(null);
+  const dragControls = useDragControls();
+  const sheetY = useMotionValue(0);
 
-  const searchedAndSortedClubs = useMemo(() => {
-    return clubs.filter((club) => matchesSearch(club, query));
-  }, [clubs, query]);
+  const ordered = useMemo(() => {
+    const searched = clubs.filter((club) => matchesSearch(club, query));
+    if (!geo.location) return searched.map((club) => ({ club, meters: null as number | null }));
+    const origin = geo.location;
+    return searched
+      .map((club) => ({ club, meters: club.mapPoint ? haversineMeters(origin, club.mapPoint) : null }))
+      .sort((a, b) => (a.meters ?? Number.POSITIVE_INFINITY) - (b.meters ?? Number.POSITIVE_INFINITY));
+  }, [clubs, geo.location, query]);
+  const mapClubs = useMemo(() => ordered.map(({ club }) => club).filter((club) => club.mapPoint !== null), [ordered]);
 
-  const totalMappableClubs = useMemo(
-    () => clubs.filter((club) => club.mapPoint !== null),
-    [clubs]
+  // Sheet geometry (mobile): the sheet is full height and slides with a transform, so dragging is cheap.
+  useLayoutEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setSectionHeight(entry.contentRect.height));
+    observer.observe(node);
+    setSectionHeight(node.getBoundingClientRect().height);
+    return () => observer.disconnect();
+  }, []);
+  const fullPx = Math.max(PEEK_PX, sectionHeight - FULL_GAP_PX);
+  const visibleFor = useCallback(
+    (state: SheetState) => (state === 'peek' ? PEEK_PX : state === 'mid' ? Math.round(sectionHeight * 0.46) : fullPx),
+    [fullPx, sectionHeight]
   );
-  const mappableClubs = useMemo(
-    () => searchedAndSortedClubs.filter((club) => club.mapPoint !== null),
-    [searchedAndSortedClubs]
-  );
-  const visibleSelectedClubId = selectedClubId && mappableClubs.some((club) => club.id === selectedClubId)
-    ? selectedClubId
-    : null;
+  const visiblePx = visibleFor(sheet);
+
+  useEffect(() => {
+    if (sectionHeight <= 0) return;
+    const target = fullPx - visiblePx;
+    const controls = animate(sheetY, target, shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 40, mass: 0.9 });
+    return () => controls.stop();
+  }, [fullPx, sectionHeight, sheetY, shouldReduceMotion, visiblePx]);
+
+  const snapAfterDrag = (velocityY: number) => {
+    const visibleNow = fullPx - sheetY.get();
+    const projected = visibleNow - velocityY * 0.18;
+    const states: SheetState[] = ['peek', 'mid', 'full'];
+    const nearest = states.reduce((best, state) =>
+      Math.abs(visibleFor(state) - projected) < Math.abs(visibleFor(best) - projected) ? state : best
+    );
+    if (nearest === sheet) {
+      animate(sheetY, fullPx - visibleFor(nearest), shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 40 });
+    }
+    setSheet(nearest);
+  };
+
+  const scrollCardIntoView = useCallback((clubId: string) => {
+    const container = isDesktop ? desktopListRef.current : sheetListRef.current;
+    const safeId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(clubId) : clubId;
+    const card = container?.querySelector<HTMLElement>(`[data-club-card="${safeId}"]`);
+    card?.scrollIntoView({ block: 'nearest', behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+  }, [isDesktop, shouldReduceMotion]);
 
   const handleSelectClub = (clubId: string) => {
     setSelectedClubId(clubId);
-    setMobileSheetState('mid');
-    window.requestAnimationFrame(() => {
-      cardRefs.current[clubId]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
+    if (isDesktop) {
+      window.requestAnimationFrame(() => scrollCardIntoView(clubId));
+    } else {
+      // Mobile: tuck the sheet away so the pin + preview card own the screen.
+      setSheet('peek');
+    }
   };
 
-  const handleMapPreviewOpenChange = useCallback((isOpen: boolean) => {
-    setMobilePreviewOpen(isOpen);
-    if (!isOpen) {
-      setMobileSheetState('mid');
-    }
+  const previewOpenRef = useRef(false);
+  const handlePreviewOpenChange = useCallback((isOpen: boolean) => {
+    const wasOpen = previewOpenRef.current;
+    previewOpenRef.current = isOpen;
+    if (isOpen || !wasOpen) return;
+    setSelectedClubId(null);
+    // Closing a pin preview on mobile brings the list back.
+    setSheet((state) => (state === 'peek' ? 'mid' : state));
   }, []);
 
+  const handleMapHover = useCallback((clubId: string | null) => {
+    setMapHoverId(clubId);
+  }, []);
+
+  const toggleNearMe = () => {
+    if (geo.status === 'active') {
+      geo.clear();
+      return;
+    }
+    geo.request();
+    if (!isDesktop && sheet === 'full') setSheet('mid');
+  };
+  const highlightedCardId = mapHoverId ?? selectedClubId;
+
+  const toolbar = (
+    <Toolbar
+      query={query}
+      onQueryChange={setQuery}
+      filters={filters}
+      onFiltersChange={onFiltersChange}
+      onOpenFilters={() => setFiltersOpen(true)}
+    />
+  );
+
   const list = (
-    <div className="space-y-3">
-      {mappableClubs.length > 0 ? (
-        mappableClubs.map((club) => (
-          <div
-            key={club.id}
-            ref={(node) => {
-              cardRefs.current[club.id] = node;
-            }}
-          >
+    <ol className="space-y-2" aria-label={tr('directory.ui.list_label', 'Club list')}>
+      {ordered.length > 0 ? (
+        ordered.map(({ club, meters }) => (
+          <li key={club.id}>
             <ClubMapListCard
               club={club}
-              selected={visibleSelectedClubId === club.id}
-              onSelect={handleSelectClub}
+              score={pinMeta?.[club.id]?.score ?? null}
+              distanceLabel={meters !== null ? formatDistance(meters, language) : null}
+              highlighted={highlightedCardId === club.id}
+              onHoverChange={isDesktop ? (id, hovered) => setListHoverId(hovered ? id : null) : undefined}
             />
-          </div>
+          </li>
         ))
       ) : (
-        <div className="rounded-[1.5rem] border border-white/8 bg-white/[0.035] p-6 text-center">
-          <MapPin className="mx-auto mb-3 h-7 w-7 text-zinc-600" />
-          <h3 className="text-base font-bold text-white">{t('clubs.no_results.title')}</h3>
-          <p className="mt-2 text-sm leading-6 text-zinc-500">{t('clubs.no_results.subtitle')}</p>
-        </div>
+        <li className={cn(ds.card, 'p-6 text-center')}>
+          <p className="text-[15px] font-semibold text-white">{tr('directory.ui.no_results', 'No clubs match. Try fewer filters.')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              onFiltersChange(EMPTY_FILTERS);
+            }}
+            className={cn(ds.btnSecondary, 'mt-4')}
+          >
+            {tr('directory.ui.clear', 'Clear')}
+          </button>
+        </li>
       )}
-    </div>
+    </ol>
   );
 
   return (
     <section
+      ref={sectionRef}
       data-testid="club-directory-map-view"
-      className="relative -mx-4 h-[calc(100svh-7.75rem)] min-h-0 overflow-hidden rounded-[2rem] border border-white/10 bg-[#05090d] shadow-[0_30px_90px_rgba(0,0,0,0.45)] sm:-mx-6 lg:mx-0 lg:h-[clamp(36rem,calc(100svh-9.25rem),47.5rem)] lg:min-h-0"
+      aria-label={tr('clubs.map.workspace_title', 'Browse by location')}
+      className="relative -mx-4 h-[calc(100svh-5rem)] min-h-[520px] scroll-mt-20 overflow-hidden bg-[#0b1220] sm:-mx-6 lg:mx-0 lg:h-[calc(100svh-7.5rem)] lg:min-h-[580px] lg:rounded-2xl lg:border lg:border-white/[0.08]"
     >
-      <div className="grid h-full min-h-0 lg:grid-cols-[minmax(22.5rem,26.25rem)_1fr]">
-        <aside className="hidden h-full min-h-0 flex-col border-r border-white/10 bg-[#080a0f]/96 lg:flex">
-          <div className="border-b border-white/10 p-4">
-            <MapModeControls
-              query={query}
-              onQueryChange={setQuery}
-              filters={filters}
-              onFiltersChange={onFiltersChange}
-              neighborhoods={neighborhoods}
-              amenities={amenities}
-              vibes={vibes}
-              totalResults={totalMappableClubs.length}
-              visibleResults={mappableClubs.length}
-              mappableResults={mappableClubs.length}
-            />
-            {loading ? (
-              <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/[0.1] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-brand">
-                <Zap className="h-3.5 w-3.5 animate-pulse fill-current" />
-                {t('clubs.status.updating_directory')}
-              </div>
-            ) : null}
+      <div className="grid h-full min-h-0 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
+        {/* Desktop list */}
+        <aside className="hidden h-full min-h-0 flex-col border-r border-white/[0.08] bg-[#0b1220] lg:flex">
+          <div className="space-y-4 border-b border-white/[0.08] p-4">
+            {toolbar}
+            <ResultLine count={ordered.length} sortedByDistance={Boolean(geo.location)} loading={loading} />
           </div>
-          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-4 pr-3">
+          <div ref={desktopListRef} className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
             {list}
           </div>
         </aside>
 
+        {/* Map */}
         <div className="relative h-full min-h-0">
           <ClubDirectoryMap
-            clubs={mappableClubs}
+            clubs={mapClubs}
             cityCenter={cityCenter}
-            selectedClubId={visibleSelectedClubId}
+            selectedClubId={selectedClubId}
             onSelectClub={handleSelectClub}
-            onPreviewOpenChange={handleMapPreviewOpenChange}
-            className="h-full min-h-0 rounded-none border-0 shadow-none"
+            onPreviewOpenChange={handlePreviewOpenChange}
+            pinMeta={pinMeta}
+            rankBadges={false}
+            clusterRadius={72}
+            highlightedClubId={listHoverId}
+            onHoverClub={handleMapHover}
+            userLocation={geo.location}
+            locateStatus={geo.status}
+            onLocateRequest={geo.supported ? toggleNearMe : undefined}
+            bottomInset={isDesktop ? 0 : selectedClubId ? PEEK_PX : visiblePx}
+            className="h-full min-h-0 rounded-none border-0"
             mapClassName="min-h-0"
           />
 
-          {mobilePreviewOpen ? null : (
-            <MobileMapSheet
-              query={query}
-              onQueryChange={setQuery}
-              filters={filters}
-              onFiltersChange={onFiltersChange}
-              neighborhoods={neighborhoods}
-              amenities={amenities}
-              vibes={vibes}
-              totalResults={totalMappableClubs.length}
-              visibleResults={mappableClubs.length}
-              mappableResults={mappableClubs.length}
-              list={list}
-              sheetState={mobileSheetState}
-              onSheetStateChange={setMobileSheetState}
-            />
-          )}
-
-          <div className={cn('pointer-events-none absolute inset-0 z-20 transition-opacity', loading ? 'opacity-100' : 'opacity-0')}>
-            <div className="absolute right-5 top-20 inline-flex items-center gap-2 rounded-full border border-brand/25 bg-bg-base/85 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-brand shadow-2xl backdrop-blur-xl">
-              <Zap className="h-4 w-4 animate-pulse fill-current" />
-              {t('clubs.status.updating_directory')}
+          {/* Mobile bottom sheet */}
+          <motion.div
+            className="absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-[1.25rem] border-t border-white/[0.1] bg-[#0b1220] shadow-[0_-18px_50px_rgba(0,0,0,0.55)] will-change-transform lg:hidden"
+            style={{ height: fullPx, y: sheetY }}
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: Math.max(0, fullPx - PEEK_PX) }}
+            dragElastic={0.04}
+            dragMomentum={false}
+            onDragEnd={(_, info) => snapAfterDrag(info.velocity.y)}
+          >
+            <div
+              className="shrink-0 cursor-grab touch-none px-4 pb-3 pt-2 active:cursor-grabbing"
+              onPointerDown={(event) => dragControls.start(event)}
+            >
+              <button
+                type="button"
+                aria-label={tr('directory.ui.list_label', 'Club list')}
+                aria-expanded={sheet !== 'peek'}
+                onClick={() => setSheet(sheet === 'peek' ? 'mid' : sheet === 'mid' ? 'full' : 'mid')}
+                className="mx-auto mb-3 flex h-6 w-16 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                <span className="block h-1.5 w-10 rounded-full bg-white/25" />
+              </button>
+              <ResultLine count={ordered.length} sortedByDistance={Boolean(geo.location)} loading={loading} />
             </div>
-          </div>
+            <div className="shrink-0 px-4 pb-3">{toolbar}</div>
+            <div
+              ref={sheetListRef}
+              className="no-scrollbar min-h-0 overflow-y-auto overscroll-contain px-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+              style={{ height: Math.max(0, visiblePx - SHEET_CHROME_PX) }}
+            >
+              {list}
+            </div>
+          </motion.div>
         </div>
       </div>
+
+      <FiltersDialog
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        neighborhoods={neighborhoods}
+        amenities={amenities}
+        vibes={vibes}
+        resultCount={ordered.length}
+      />
     </section>
   );
 }

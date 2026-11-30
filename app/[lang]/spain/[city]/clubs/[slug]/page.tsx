@@ -8,17 +8,30 @@ import { Button } from '@/components/ui/button';
 import { getDictionary } from '@/lib/dictionary';
 import type { Locale } from '@/lib/i18n-config';
 import { buildNoIndexFollowMetadata, isLocale, toAbsoluteUrl } from '@/lib/seo';
+import { AREA_HUBS, HUB_CITY_SLUG } from '@/lib/directory/hubs';
+import { AreaHubView, buildAreaHubMetadata, isAreaHubSlug } from './area-hub';
 
 interface PageProps {
   params: Promise<{ lang: string; city: string; slug: string }>;
 }
 
+// Neighbourhood hubs share this segment with the legacy city-scoped club pages.
+export const revalidate = 3600;
+
+export function generateStaticParams() {
+  return AREA_HUBS.map((hub) => ({ city: HUB_CITY_SLUG, slug: hub.slug }));
+}
+
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { lang, slug } = await params;
+  const { lang, city, slug } = await params;
   if (!isLocale(lang)) {
     return {};
+  }
+
+  if (isAreaHubSlug(city, slug)) {
+    return buildAreaHubMetadata(lang, city, slug);
   }
 
   const club = await getClubBySlug(slug);
@@ -45,6 +58,9 @@ export async function generateMetadata({
 
 export default async function CityClubDetailPage({ params }: PageProps) {
   const { lang, city, slug } = await params;
+  if (isLocale(lang) && isAreaHubSlug(city, slug)) {
+    return <AreaHubView lang={lang} city={city} slug={slug} />;
+  }
   const dictionary = await getDictionary(lang as Locale);
   const t = (key: string): string => (typeof dictionary[key] === 'string' ? dictionary[key] : key);
   const format = (key: string, vars: Record<string, string>) => {

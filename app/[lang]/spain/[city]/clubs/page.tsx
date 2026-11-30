@@ -10,9 +10,13 @@ import { sanitizePublicLocationText } from '@/lib/public-club-safety';
 import { getCityIndexPolicy } from '@/lib/seo-policy';
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd, buildLocalizedMetadata, buildNoIndexFollowMetadata, isLocale } from '@/lib/seo';
 import { BARCELONA_RANKED_PAGE_PATH, isClubIndexable } from '@/lib/seo/club-indexing';
-import { RankedTeaser } from '@/components/directory/RankedTeaser';
-import { getRankedClubs, getRankedCoverImage } from '@/lib/directory/directory-data';
+import { getRankedClubs } from '@/lib/directory/directory-data';
 import { createDirectoryTranslator } from '@/lib/directory/translate';
+import { HubLinkChips } from '@/components/directory/HubPage';
+import { SectionHeading } from '@/components/directory/ui';
+import { buildRelatedHubLinks } from '@/components/directory/hub-builders';
+import { getCityHubClubs } from '@/lib/directory/hub-data';
+import { HUB_CITY_SLUG, buildHubIndex } from '@/lib/directory/hubs';
 
 interface PageProps {
   params: Promise<{ lang: string; city: string }>;
@@ -43,12 +47,15 @@ export async function generateMetadata({
     ...buildLocalizedMetadata({
       lang,
       path: `/spain/${city}/clubs`,
-      title: format('city_clubs.meta_title', { city: cityName }),
+      // Carries both "Cannabis Clubs" and "Social Clubs" (EN) / native ES phrasing (SEO research #1-#3).
+      title: format('seo.city_hub.meta_title', { city: cityName }),
       description: cityPolicy.index
-        ? format('city_clubs.meta_description', { city: cityName })
+        ? format('seo.city_hub.meta_description', { city: cityName })
         : 'City club archive for future cannabis social club research. This page is not indexed until SCM has verified city depth.',
       keywords: [
         `${cityName} cannabis social clubs`,
+        `${cityName} social clubs`,
+        `cannabis club ${cityName}`,
         `${cityName} cannabis social club profiles`,
         'verified cannabis club profiles',
         'public club listings Spain',
@@ -56,6 +63,8 @@ export async function generateMetadata({
       ],
       imagePath: '/images/BarcelonaMapBG.webp',
     }),
+    // Absolute: the title is length-budgeted without the site suffix.
+    title: { absolute: format('seo.city_hub.meta_title', { city: cityName }) },
     ...(cityPolicy.index ? {} : buildNoIndexFollowMetadata()),
   };
 }
@@ -72,10 +81,11 @@ export default async function CityClubsPage({ params }: PageProps) {
     );
   };
 
-  const [cityDetail, clubs, rankedClubs] = await Promise.all([
+  const [cityDetail, clubs, rankedClubs, hubClubs] = await Promise.all([
     getCityBySlug(city),
     getClubs({ citySlug: city }),
     city === 'barcelona' ? getRankedClubs('barcelona') : Promise.resolve([]),
+    city === HUB_CITY_SLUG ? getCityHubClubs(city) : Promise.resolve([]),
   ]);
 
   if (!cityDetail) {
@@ -88,8 +98,16 @@ export default async function CityClubsPage({ params }: PageProps) {
   const amenities = Array.from(new Set(clubs.flatMap((club) => club.amenities))).sort((a, b) => a.localeCompare(b));
   const vibes = Array.from(new Set(clubs.flatMap((club) => club.vibeTags))).sort((a, b) => a.localeCompare(b));
 
+  const dt = createDirectoryTranslator(dictionary);
+  const hubLinks = hubClubs.length > 0 ? buildRelatedHubLinks(buildHubIndex(hubClubs), lang as Locale, dt) : null;
+  const heading = {
+    before: format('seo.city_hub.h1_before', { city: cityDetail.name }),
+    highlight: format('seo.city_hub.h1_highlight', { city: cityDetail.name }),
+    after: format('seo.city_hub.h1_after', { city: cityDetail.name }),
+  };
+
   const collectionJsonLd = buildCollectionPageJsonLd({
-    name: format('city_clubs.title', { city: cityDetail.name }),
+    name: `${heading.before}${heading.highlight}${heading.after}`.trim(),
     description: format('city_clubs.lead', { city: cityDetail.name }),
     path: `/${lang}/spain/${city}/clubs`,
   });
@@ -123,27 +141,28 @@ export default async function CityClubsPage({ params }: PageProps) {
           backHref: `/${lang}/spain/${city}`,
           backLabel: format('city_clubs.back_to_city', { city: cityDetail.name }),
           title: format('city_clubs.title', { city: cityDetail.name }),
-          subtitle: format('city_clubs.lead', { city: cityDetail.name }),
+          subtitle: format('directory.ui.directory_lead', { city: cityDetail.name }),
+          heading,
         }}
         cityCenter={{
           lat: cityDetail.latitude ?? 41.3851,
           lng: cityDetail.longitude ?? 2.1734,
         }}
+        pinMeta={Object.fromEntries(
+          rankedClubs.map((club) => [club.id, { rank: club.rank, score: club.staticOverride ? null : club.score }])
+        )}
+        rankedHref={rankedClubs.length > 0 ? `/${lang}${BARCELONA_RANKED_PAGE_PATH}` : undefined}
         rankedTeaser={
-          rankedClubs.length > 0 ? (
-            <RankedTeaser
-              lang={lang}
-              rankedPageHref={`/${lang}${BARCELONA_RANKED_PAGE_PATH}`}
-              t={createDirectoryTranslator(dictionary)}
-              items={rankedClubs.slice(0, 10).map((club) => ({
-                rank: club.rank,
-                slug: club.slug,
-                name: club.name,
-                neighborhood: club.neighborhood,
-                score: club.score,
-                image: getRankedCoverImage(club),
-              }))}
-            />
+          hubLinks && (hubLinks.landmarks.length > 0 || hubLinks.areas.length > 0) ? (
+            <section aria-labelledby="city-hubs-heading">
+              <SectionHeading id="city-hubs-heading">{dt('seo.city_hub.explore_heading')}</SectionHeading>
+              <div className="space-y-3">
+                <HubLinkChips items={hubLinks.landmarks} />
+                <HubLinkChips items={hubLinks.areas} />
+                {/* The ranked page is already linked from the header; keep only the guide here. */}
+                <HubLinkChips items={hubLinks.more.filter((item) => item.href.includes('/guides/'))} />
+              </div>
+            </section>
           ) : null
         }
       />

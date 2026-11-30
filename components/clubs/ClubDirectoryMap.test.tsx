@@ -11,6 +11,13 @@ const mockRemoveMap = vi.fn();
 const mockAddControl = vi.fn();
 const mockMarkerRemove = vi.fn();
 const mockResize = vi.fn();
+const mockScrollZoomEnable = vi.fn();
+const mockScrollZoomDisable = vi.fn();
+
+vi.mock('@/lib/directory/map-style', () => ({
+  loadScmMapStyle: () => Promise.resolve({ version: 8, sources: {}, layers: [] }),
+  MAP_ATTRIBUTION_LINKS: [{ label: 'OpenFreeMap', href: 'https://openfreemap.org' }],
+}));
 
 vi.mock('next/image', () => ({
   // eslint-disable-next-line @next/next/no-img-element
@@ -32,6 +39,10 @@ vi.mock('maplibre-gl', () => {
     remove = mockRemoveMap;
     addControl = mockAddControl;
     resize = mockResize;
+    zoomIn = vi.fn();
+    zoomOut = vi.fn();
+    scrollZoom = { enable: mockScrollZoomEnable, disable: mockScrollZoomDisable };
+    touchZoomRotate = { disableRotation: vi.fn() };
     getZoom = () => 12;
     project = () => ({ x: 320, y: 360 });
 
@@ -143,11 +154,58 @@ describe('ClubDirectoryMap', () => {
     mockResize.mockClear();
   });
 
-  it('renders visible OpenStreetMap attribution', async () => {
+  it('renders visible OpenStreetMap / OpenFreeMap attribution and custom zoom controls', async () => {
     render(<ClubDirectoryMap clubs={[baseClub]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} />);
 
     expect(screen.getByText('© OpenStreetMap contributors')).toBeInTheDocument();
-    await waitFor(() => expect(mockAddControl).toHaveBeenCalled());
+    expect(screen.getByText('OpenFreeMap')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom out' })).toBeInTheDocument();
+    await screen.findByRole('button', { name: 'Club 311 Barcelona, Verified Profile, Eixample' });
+    expect(mockAddControl).not.toHaveBeenCalled();
+  });
+
+  it('highlights the focus club with a name label and clusters nearby public pins', async () => {
+    const publicClub = (id: string, lat: number): ClubCard => ({
+      ...baseClub,
+      id,
+      name: `Public ${id}`,
+      slug: `public-${id}`,
+      isVerified: false,
+      verificationStatus: 'UNVERIFIED',
+      mapPoint: { lat, lng: 2.17, precision: 'exact' },
+    });
+    render(
+      <ClubDirectoryMap
+        clubs={[
+          { ...publicClub('focus', 41.39), name: 'Focus Club' },
+          publicClub('a', 41.38001),
+          publicClub('b', 41.38002),
+          publicClub('c', 41.38003),
+        ]}
+        focusClubId="focus"
+        cityCenter={{ lat: 41.3851, lng: 2.1734 }}
+      />
+    );
+
+    const focusMarker = await screen.findByRole('button', { name: 'Focus Club, Public Listing, Eixample' });
+    expect(focusMarker).toHaveClass('scm-map-marker-focus');
+    expect(focusMarker.querySelector('.scm-map-marker-label')).toHaveTextContent('Focus Club');
+    expect(await screen.findByRole('button', { name: '3 clubs' })).toHaveTextContent('3');
+  });
+
+  it('shows rank numbers from pin meta', async () => {
+    render(
+      <ClubDirectoryMap
+        clubs={[{ ...baseClub, id: 'ranked', name: 'Ranked', isVerified: false, verificationStatus: 'UNVERIFIED' }]}
+        pinMeta={{ ranked: { rank: 7, score: 88 } }}
+        cityCenter={{ lat: 41.3851, lng: 2.1734 }}
+      />
+    );
+
+    const marker = await screen.findByRole('button', { name: 'Ranked, Public Listing, Eixample' });
+    expect(marker).toHaveClass('scm-map-marker-ranked');
+    expect(marker.querySelector('.scm-map-marker-rank')).toHaveTextContent('7');
   });
 
   it('renders a marker button for mappable clubs and calls selection', async () => {
@@ -199,5 +257,46 @@ describe('ClubDirectoryMap', () => {
     render(<ClubDirectoryMap clubs={[{ ...baseClub, mapPoint: null }]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} />);
 
     expect(screen.getByRole('heading', { name: 'No mappable club profiles' })).toBeInTheDocument();
+  });
+
+  it('lifts the pin of a club hovered in an outside list and reports pin hover back', async () => {
+    const onHoverClub = vi.fn();
+    const other = { ...baseClub, id: 'club-2', name: 'Other Club', isVerified: false, verificationStatus: 'UNVERIFIED', mapPoint: { lat: 41.38, lng: 2.15, precision: 'exact' as const } };
+    const { rerender } = render(
+      <ClubDirectoryMap clubs={[baseClub, other]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} onHoverClub={onHoverClub} />
+    );
+    const marker = await screen.findByRole('button', { name: 'Other Club, Public Listing, Eixample' });
+    expect(marker).not.toHaveClass('scm-map-marker-highlight');
+
+    rerender(<ClubDirectoryMap clubs={[baseClub, other]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} onHoverClub={onHoverClub} highlightedClubId="club-2" />);
+    // The mock Marker never detaches old elements, so the live marker is the last one.
+    const live = () => screen.getAllByRole('button', { name: 'Other Club, Public Listing, Eixample' }).at(-1)!;
+    await waitFor(() => expect(live()).toHaveClass('scm-map-marker-highlight'));
+
+    live().focus();
+    expect(onHoverClub).toHaveBeenCalledWith('club-2');
+  });
+
+  it('only asks for the location after "Near me" is pressed (controlled)', async () => {
+    const onLocateRequest = vi.fn();
+    render(
+      <ClubDirectoryMap
+        clubs={[baseClub]}
+        cityCenter={{ lat: 41.3851, lng: 2.1734 }}
+        userLocation={null}
+        locateStatus="idle"
+        onLocateRequest={onLocateRequest}
+      />
+    );
+    expect(onLocateRequest).not.toHaveBeenCalled();
+    await userEvent.click(await screen.findByRole('button', { name: 'Near me' }));
+    expect(onLocateRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains a denied location permission instead of failing silently', async () => {
+    render(
+      <ClubDirectoryMap clubs={[baseClub]} cityCenter={{ lat: 41.3851, lng: 2.1734 }} userLocation={null} locateStatus="denied" onLocateRequest={vi.fn()} />
+    );
+    expect(await screen.findByRole('status')).toHaveTextContent(/Location is off/);
   });
 });

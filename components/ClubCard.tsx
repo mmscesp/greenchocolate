@@ -2,18 +2,19 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'framer-motion';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
-import { useLanguage } from '@/hooks/useLanguage';
 import type { Club as ClubModel } from '@/lib/types';
 import type { ClubCard as ClubCardData } from '@/app/actions/clubs';
-import { MapPin, Star, Users, Clock, ArrowRight, ShieldCheck } from '@/lib/icons';
-import { EditorialHeading } from './landing/editorial-concierge/typography/EditorialHeading';
-import { ConciergeLabel } from './landing/editorial-concierge/typography/ConciergeLabel';
-import { cn } from '@/lib/utils';
+import { ClubLogo } from '@/components/directory/ClubLogo';
+import { GoogleRatingInline, InstagramButton, TagChips, VerifiedPill } from '@/components/directory/card-parts';
+import { useLanguage } from '@/hooks/useLanguage';
 import { buildClubMediaItems, getClubPrimaryMediaImage } from '@/lib/club-media';
+import { getInstagramUrlFromSocialMedia } from '@/lib/directory/instagram';
+import { cleanCardTagline } from '@/lib/directory/card-tagline';
+import { resolveClubTags } from '@/lib/directory/tags';
+import { isLocale } from '@/lib/i18n-config';
+import { ArrowRight, MapPin } from '@/lib/icons';
 import { getCardLocationLabel, getClubStatusLabel, sanitizePublicClubCopy } from '@/lib/public-club-safety';
+import { cn } from '@/lib/utils';
 
 type ClubCardEntity = ClubModel | ClubCardData;
 
@@ -22,163 +23,126 @@ interface ClubCardProps {
   className?: string;
 }
 
-export default function ClubCard({ club, className = '' }: ClubCardProps) {
-  const { t, language } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
-  const clubCitySlug = 'citySlug' in club ? club.citySlug : null;
-  const clubDistrict = 'district' in club ? club.district : undefined;
-  const clubVerificationStatus = 'verificationStatus' in club ? club.verificationStatus : undefined;
-  const isVerifiedProfile = getClubStatusLabel({ isVerified: club.isVerified, verificationStatus: clubVerificationStatus }) === 'Verified Profile';
-  const statusBadgeLabel = getClubStatusLabel({ isVerified: club.isVerified, verificationStatus: clubVerificationStatus });
-  const locationLabel = getCardLocationLabel({
-    neighborhood: club.neighborhood,
-    cityName: 'cityName' in club ? club.cityName : 'Barcelona',
-  });
-  const safeDescription = sanitizePublicClubCopy(club.description, locationLabel ?? 'Barcelona');
-  const visibleVibeTags = club.vibeTags.filter((vibe) => {
-    const normalized = vibe.toLowerCase();
-    return normalized !== 'public listing' && normalized !== 'unverified' && !normalized.includes('tourist');
-  });
-  const mediaItems = buildClubMediaItems({
-    slug: club.slug,
-    name: club.name,
-    images: club.images,
-    citySlug: clubCitySlug,
-    neighborhood: club.neighborhood,
-    district: clubDistrict,
-    isVerified: club.isVerified,
-    verificationStatus: clubVerificationStatus,
-  });
-  const primaryImage = getClubPrimaryMediaImage(mediaItems);
-
-  return (
-    // [motion]
-    <motion.div
-      className={cn('group relative h-full', className)}
-      whileHover={
-        shouldReduceMotion
-          ? undefined
-          : { y: -3, boxShadow: '0 8px 30px rgba(0,0,0,0.10)' }
-      }
-      transition={shouldReduceMotion ? { duration: 0.2 } : { duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-      style={{ willChange: shouldReduceMotion ? undefined : 'transform' }}
-    >
-      {/* Glow effect on hover */}
-      <div className="absolute -inset-1 bg-gradient-to-r from-brand/10 to-brand-dark/10 rounded-3xl blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 -z-10" />
-
-      <div className="relative bg-bg-base/80 backdrop-blur-xl rounded-3xl border border-white/5 overflow-hidden h-full flex flex-col transition-all duration-500 group-hover:border-brand/20 group-hover:bg-bg-surface">
-        {/* Image Section */}
-        <div className="relative h-56 sm:h-64 overflow-hidden flex-shrink-0">
-          <Link href={`/${language}/clubs/${club.slug}`} aria-label={`${t('common.view')} ${club.name}`} className="relative block h-full w-full">
-            <Image
-              src={primaryImage}
-              alt={club.name}
-              fill
-              sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-              className="object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
-            />
-          </Link>
-
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg-base via-transparent to-transparent opacity-90"></div>
-
-          {/* Badges */}
-          <div className="absolute top-4 left-4 flex flex-col gap-2">
-            {isVerifiedProfile ? (
-              <div className="relative inline-flex w-fit items-center gap-1.5 overflow-hidden rounded-full border border-brand/50 bg-brand px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-black shadow-[0_0_28px_-8px_hsl(var(--brand)/0.9)] backdrop-blur-sm sm:text-[10px]">
-                <span className="absolute inset-y-0 left-0 w-8 bg-white/35 blur-xl" />
-                <ShieldCheck className="relative h-3.5 w-3.5" />
-                <span className="relative">{statusBadgeLabel}</span>
-              </div>
-            ) : (
-              <div className="inline-flex w-fit items-center rounded-full border border-amber-300/25 bg-bg-base/70 px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.15em] text-amber-100 shadow-lg backdrop-blur-sm sm:text-[9px]">
-                {statusBadgeLabel}
-              </div>
-            )}
-          </div>
-
-          {/* Rating Badge */}
-          {club.rating && (
-            <div className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1.5 bg-bg-base/70 backdrop-blur-md rounded-full border border-white/10 shadow-lg">
-              <Star className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-brand text-brand" />
-              <span className="text-white font-bold text-[10px] sm:text-xs">{club.rating}</span>
-            </div>
-          )}
-        </div>
-
-        {/* Content Section */}
-        <div className="p-5 sm:p-7 flex flex-col flex-1">
-          {/* Title & Location */}
-          <div className="mb-4 sm:mb-5">
-            <Link href={`/${language}/clubs/${club.slug}`}>
-              <EditorialHeading as="h3" size="sm" className="text-white mb-2 group-hover:text-brand transition-colors line-clamp-1">
-                {club.name}
-              </EditorialHeading>
-            </Link>
-
-            {locationLabel ? (
-              <div className="flex items-center gap-2">
-                <MapPin className="h-3 w-3 text-brand/70" />
-                <ConciergeLabel size="xs" emphasis="medium" className="text-zinc-400 font-sans tracking-widest text-[10px] sm:text-[11px]">
-                  {locationLabel}
-                </ConciergeLabel>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Description */}
-          <p className="text-zinc-400 text-xs sm:text-sm mb-6 line-clamp-2 leading-relaxed font-serif italic opacity-80">{safeDescription}</p>
-
-          {visibleVibeTags.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-6 sm:mb-8">
-              {visibleVibeTags.slice(0, 3).map((vibe, index) => (
-                <Badge
-                  key={index}
-                  variant="secondary"
-                  className="text-[8px] sm:text-[9px] uppercase tracking-widest border-white/5 text-zinc-400 bg-white/5 px-2.5 sm:px-3 py-0.5 rounded-full"
-                >
-                  {vibe}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <div className="mb-6 sm:mb-8" />
-          )}
-
-          {/* Spacer to push stats and button to bottom */}
-          <div className="mt-auto">
-            {/* Stats */}
-            {isVerifiedProfile ? (
-              <div className="flex items-center gap-6 mb-6 sm:mb-8">
-                <div className="flex items-center gap-2">
-                  <Users className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-brand/60" />
-                  <ConciergeLabel size="xs" emphasis="low" className="text-[8px] sm:text-[9px]">
-                    {club.capacity}
-                  </ConciergeLabel>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-brand/60" />
-                  <ConciergeLabel size="xs" emphasis="low" className="text-[8px] sm:text-[9px]">
-                    {club.foundedYear}
-                  </ConciergeLabel>
-                </div>
-              </div>
-            ) : null}
-
-            {/* CTA Button */}
-            <Link href={`/${language}/clubs/${club.slug}`}>
-              <Button className="w-full bg-brand hover:bg-brand-dark text-black font-black rounded-full transition-all duration-500 border-none group/btn h-12 sm:h-14 shadow-[0_8px_20px_-10px_hsl(var(--brand)/0.4)]">
-                <span className="uppercase tracking-[0.16em] text-[10px]">{t('clubs.card.explore_this_club')}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0 group-hover/btn:translate-x-1 transition-transform" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* Bottom accent line */}
-        <div className="absolute bottom-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-brand/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-      </div>
-    </motion.div>
-  );
+function readTagline(club: ClubCardEntity, language: string): string | null {
+  const taglines = 'taglines' in club ? club.taglines : undefined;
+  const localized = isLocale(language) ? taglines?.[language] : undefined;
+  return cleanCardTagline(localized || taglines?.en || club.shortDescription);
 }
 
+/**
+ * Directory card: the club's logo tile is the card image. Only an SCM Verified profile (which has its own
+ * vetted media) shows a venue cover; nobody gets a stock or illustrated photo.
+ */
+export default function ClubCard({ club, className = '' }: ClubCardProps) {
+  const { t, language } = useLanguage();
+  const locale = isLocale(language) ? language : 'en';
+  const verificationStatus = 'verificationStatus' in club ? club.verificationStatus : undefined;
+  const verified = getClubStatusLabel({ isVerified: club.isVerified, verificationStatus }) === 'Verified Profile';
+  const cityName = 'cityName' in club ? club.cityName : 'Barcelona';
+  const locationLabel = getCardLocationLabel({ neighborhood: club.neighborhood, cityName });
+  const rawTagline = readTagline(club, language);
+  const tagline = rawTagline ? sanitizePublicClubCopy(rawTagline, locationLabel ?? cityName) : null;
+  const tags = resolveClubTags(club, locale, 3);
+  const href = `/${language}/clubs/${club.slug}`;
+  const instagramUrl =
+    'instagramUrl' in club && club.instagramUrl !== undefined
+      ? club.instagramUrl
+      : getInstagramUrlFromSocialMedia('socialMedia' in club ? club.socialMedia : null);
+  const googleRating = 'googleRatingSnapshot' in club ? club.googleRatingSnapshot : null;
+  const googleReviews = 'googleReviewCountSnapshot' in club ? club.googleReviewCountSnapshot : null;
+  const ratingText = googleRating
+    ? new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(googleRating)
+    : null;
+  const reviewText = googleReviews ? new Intl.NumberFormat(language).format(googleReviews) : null;
+
+  const cover = verified
+    ? getClubPrimaryMediaImage(
+        buildClubMediaItems({
+          slug: club.slug,
+          name: club.name,
+          images: club.images,
+          citySlug: 'citySlug' in club ? club.citySlug : null,
+          neighborhood: club.neighborhood,
+          district: 'district' in club ? club.district : undefined,
+          isVerified: club.isVerified,
+          verificationStatus,
+        })
+      )
+    : null;
+
+  return (
+    <article
+      className={cn(
+        'group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-white/[0.03] transition-colors duration-300',
+        verified ? 'border-brand/45 hover:border-brand/75' : 'border-white/[0.08] hover:border-brand/35 hover:bg-white/[0.05]',
+        className
+      )}
+    >
+      {cover ? (
+        <div className="relative min-h-[13rem] flex-1 overflow-hidden">
+          <Image
+            src={cover}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+            className="object-cover motion-safe:transition-transform motion-safe:duration-700 motion-safe:group-hover:scale-[1.03]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+        </div>
+      ) : null}
+
+      <div className={cn('flex flex-col gap-4 p-5', cover ? 'flex-none' : 'flex-1')}>
+        <div className="flex items-start gap-4">
+          <ClubLogo
+            name={club.name}
+            logoUrl={club.logoUrl ?? null}
+            size={cover ? 64 : 72}
+            className={cover ? '-mt-12 shadow-xl ring-white/20' : undefined}
+          />
+          <div className="min-w-[0px] flex-1">
+            <h3 className="font-serif text-xl font-bold leading-tight text-white transition-colors group-hover:text-brand">
+              <Link
+                href={href}
+                className="line-clamp-1 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-brand/70"
+              >
+                {club.name}
+              </Link>
+            </h3>
+            <p className="mt-1 flex min-w-[0px] flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+              {locationLabel ? (
+                <span className="inline-flex min-w-[0px] items-center gap-1">
+                  <MapPin weight="fill" className="h-3.5 w-3.5 shrink-0 text-brand/70" aria-hidden="true" />
+                  <span className="truncate">{locationLabel}</span>
+                </span>
+              ) : null}
+              {ratingText ? (
+                <GoogleRatingInline
+                  rating={ratingText}
+                  count={reviewText}
+                  label={t('directory.card.google_aria').replace('{{rating}}', ratingText).replace('{{count}}', reviewText ?? '0')}
+                />
+              ) : null}
+            </p>
+            {verified ? <VerifiedPill label={t('directory.card.verified')} className="mt-2" /> : null}
+          </div>
+        </div>
+
+        {tagline ? <p className="line-clamp-1 text-sm text-zinc-300">{tagline}</p> : null}
+        <TagChips tags={tags} />
+
+        <div className="mt-auto flex items-center gap-2 pt-1">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-brand/25 bg-brand/[0.08] text-sm font-semibold text-brand transition-colors group-hover:bg-brand group-hover:text-black"
+          >
+            {t('clubs.card.explore_this_club')}
+            <ArrowRight className="h-3.5 w-3.5 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </span>
+          {instagramUrl ? (
+            <InstagramButton href={instagramUrl} label={t('directory.card.instagram').replace('{{name}}', club.name)} />
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}

@@ -672,6 +672,7 @@ enum ClubPhotoSource {
   LICENSED_STOCK
   EDITORIAL_GENERATED
   GOOGLE_BUSINESS
+  CLUB_WEBSITE
 }
 
 enum RequestStatus {

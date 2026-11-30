@@ -1,17 +1,46 @@
-import Image from 'next/image';
 import Link from 'next/link';
+import { ClubRowCard, SectionHeading, type MetaItem } from '@/components/directory/ui';
+import type { RankedClub } from '@/lib/directory/directory-data';
+import { getRankedTagline } from '@/lib/directory/ranked-tagline';
+import { resolveClubTags, type ResolvedTag } from '@/lib/directory/tags';
 import type { DirectoryTranslator } from '@/lib/directory/translate';
-import { SCM_SCORE_MAX } from '@/lib/directory/scm-score';
-import { sanitizePublicLocationText } from '@/lib/public-club-safety';
-import { ArrowRight, TrophyIcon } from '@/lib/icons';
+import type { Locale } from '@/lib/i18n-config';
+import { getClubStatusLabel, sanitizePublicLocationText } from '@/lib/public-club-safety';
+import { ArrowRight } from '@/lib/icons';
 
 export interface RankedTeaserItem {
   rank: number;
   slug: string;
   name: string;
-  neighborhood: string;
+  neighborhood: string | null;
   score: number | null;
-  image: string;
+  logoUrl: string | null;
+  tagline: string | null;
+  /** Kept for API compatibility; dense lists show no chips. */
+  tags: ResolvedTag[];
+  verifiedPick: boolean;
+  /** Kept for API compatibility; Instagram lives on the club page. */
+  instagramUrl: string | null;
+  googleRating?: number | null;
+  googleReviewCount?: number | null;
+}
+
+/** Maps ranked clubs (already in display order) to teaser items. */
+export function toRankedTeaserItems(clubs: RankedClub[], lang: Locale, limit = 10): RankedTeaserItem[] {
+  return clubs.slice(0, limit).map((club) => ({
+    rank: club.rank,
+    slug: club.slug,
+    name: club.name,
+    neighborhood: sanitizePublicLocationText(club.neighborhood),
+    score: club.score,
+    logoUrl: club.logoUrl,
+    tagline: getRankedTagline(club, lang),
+    tags: resolveClubTags(club, lang, 2),
+    verifiedPick: club.staticOverride || getClubStatusLabel(club) === 'Verified Profile',
+    instagramUrl: club.instagramUrl,
+    googleRating: club.googleRating,
+    googleReviewCount: club.googleReviewCount,
+  }));
 }
 
 interface RankedTeaserProps {
@@ -21,53 +50,59 @@ interface RankedTeaserProps {
   t: DirectoryTranslator;
 }
 
-/** "Top 10" strip linking into the ranked page (server component). */
+/** "Top 10" strip linking into the ranked page (server component): the shared club card, two columns on desktop. */
 export function RankedTeaser({ lang, rankedPageHref, items, t }: RankedTeaserProps) {
   if (items.length === 0) return null;
+  const ratingFormat = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const countFormat = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
 
   return (
-    <section
-      aria-labelledby="ranked-teaser-heading"
-      className="rounded-[1.75rem] border border-brand/25 bg-gradient-to-br from-brand/[0.1] via-white/[0.02] to-transparent p-5 sm:p-7"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">
-            <TrophyIcon className="mr-1.5 inline h-4 w-4 align-[-3px]" aria-hidden="true" />
-            {t('directory.ranked.eyebrow')}
-          </p>
-          <h2 id="ranked-teaser-heading" className="mt-2 font-serif text-2xl font-bold text-white">
-            {t('directory.ranked.teaser_title')}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-400">{t('directory.ranked.teaser_body')}</p>
-        </div>
-        <Link href={rankedPageHref} className="inline-flex shrink-0 items-center gap-2 text-sm font-bold text-brand hover:underline">
-          {t('directory.ranked.teaser_cta')}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
+    <section aria-labelledby="ranked-teaser-heading">
+      <SectionHeading
+        id="ranked-teaser-heading"
+        action={
+          <Link href={rankedPageHref} className="inline-flex min-h-[2.5rem] shrink-0 items-center gap-1 text-sm font-semibold text-brand hover:underline">
+            {t('directory.ranked.teaser_cta')}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        }
+      >
+        {t('directory.ranked.teaser_title')}
+      </SectionHeading>
 
-      <ol className="-mx-5 mt-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-5">
-        {items.map((item) => (
-          <li key={item.slug} className="w-[70%] shrink-0 snap-start sm:w-auto">
-            <Link
-              href={`/${lang}/clubs/${item.slug}`}
-              className="group flex h-full items-center gap-3 rounded-2xl border border-white/10 bg-bg-base/70 p-2.5 transition-colors hover:border-brand/40"
-            >
-              <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-bg-surface">
-                <Image src={item.image} alt="" fill loading="lazy" sizes="56px" className="object-cover" />
-                <span className="absolute left-1 top-1 rounded-full bg-bg-base/85 px-1.5 text-[10px] font-bold text-white">#{item.rank}</span>
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold text-white group-hover:text-brand">{item.name}</span>
-                <span className="block truncate text-xs text-zinc-500">
-                  {sanitizePublicLocationText(item.neighborhood) ?? 'Barcelona'}
-                  {item.score !== null ? ` · ${item.score}/${SCM_SCORE_MAX}` : ''}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
+      <ol className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-5 sm:gap-x-4 sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => {
+          const meta: MetaItem[] = [];
+          if (item.neighborhood) meta.push({ kind: 'area', text: item.neighborhood });
+          if (item.googleRating) {
+            const rating = ratingFormat.format(item.googleRating);
+            meta.push({
+              kind: 'rating',
+              rating,
+              count: item.googleReviewCount ? countFormat.format(item.googleReviewCount) : null,
+              label: t('directory.card.google_aria', { rating, count: item.googleReviewCount ?? 0 }),
+            });
+          }
+          return (
+            <li key={item.slug} className="w-[85%] max-w-[22rem] shrink-0 snap-start sm:w-auto sm:max-w-none">
+              <ClubRowCard
+                href={`/${lang}/clubs/${item.slug}`}
+                name={item.name}
+                logoUrl={item.logoUrl}
+                rank={item.rank}
+                meta={meta}
+                tagline={item.tagline}
+                score={item.verifiedPick ? null : item.score}
+                verified={item.verifiedPick}
+                labels={{
+                  verified: t('directory.card.verified'),
+                  scoreAria: (score) => t('directory.card.score_aria', { score }),
+                }}
+                className="h-full"
+              />
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

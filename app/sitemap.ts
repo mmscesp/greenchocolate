@@ -9,6 +9,18 @@ import {
   INDEXED_RANKED_PAGE_LOCALES,
   getClubSitemapLocales,
 } from '@/lib/seo/club-indexing';
+import { buildClubMediaItems } from '@/lib/club-media';
+import { getCityHubClubs, getClubPhotoUrlsBySlug } from '@/lib/directory/hub-data';
+import {
+  HUB_CITY_SLUG,
+  INDEXED_GUIDE_LOCALES,
+  INDEXED_HUB_LOCALES,
+  areaHubPath,
+  buildHubIndex,
+  howToJoinGuidePath,
+  landmarkHubIndexPath,
+  landmarkHubPath,
+} from '@/lib/directory/hubs';
 
 // Force dynamic rendering to avoid build-time database calls
 export const dynamic = 'force-dynamic';
@@ -44,7 +56,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'],
     priority: number,
     lastModified: Date = now,
-    locales: readonly Locale[] = i18n.locales
+    locales: readonly Locale[] = i18n.locales,
+    images?: string[]
   ): MetadataRoute.Sitemap => {
     const languages: Record<string, string> = Object.fromEntries(
       locales.map((alternateLocale) => [alternateLocale, `${baseUrl}/${alternateLocale}${path}`])
@@ -60,24 +73,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency,
       priority,
       alternates: { languages },
+      ...(images && images.length > 0 ? { images } : {}),
     }));
   };
 
   // Fetch dynamic data with error handling
   let cities: Awaited<ReturnType<typeof getCities>> = [];
   let clubs: Awaited<ReturnType<typeof getClubs>> = [];
+  let hubClubs: Awaited<ReturnType<typeof getCityHubClubs>> = [];
+  let photosBySlug = new Map<string, string[]>();
   const articlesByLocale: Record<string, Awaited<ReturnType<typeof getArticles>>> = Object.fromEntries(
     i18n.locales.map((locale) => [locale, []])
   );
 
   try {
-    const [resolvedCities, resolvedClubs, ...localizedArticles] = await Promise.all([
+    const [resolvedCities, resolvedClubs, resolvedHubClubs, ...localizedArticles] = await Promise.all([
       getCities(),
       getClubs(),
+      getCityHubClubs(HUB_CITY_SLUG),
       ...i18n.locales.map((locale) => getArticles({ locale })),
     ]);
     cities = resolvedCities;
     clubs = resolvedClubs;
+    hubClubs = resolvedHubClubs;
+    photosBySlug = await getClubPhotoUrlsBySlug(resolvedClubs.map((club) => club.slug));
     i18n.locales.forEach((locale, index) => {
       articlesByLocale[locale] = localizedArticles[index] || [];
     });
@@ -122,8 +141,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         : 0.7;
     const lastModified = club.publicDataReviewedAt ? new Date(club.publicDataReviewedAt) : now;
 
-    return toLocalizedEntries(`/clubs/${club.slug}`, 'weekly', priority, lastModified, locales);
+    // Image sitemap: vetted ClubPhoto rows, plus the hard-coded verified gallery (Club 311).
+    const galleryImages = buildClubMediaItems({
+      slug: club.slug,
+      name: club.name,
+      images: [],
+      citySlug: club.citySlug,
+      isVerified: club.isVerified,
+      verificationStatus: club.verificationStatus,
+    })
+      .filter((item) => item.kind === 'image' && item.src.startsWith('/images/clubs/'))
+      .map((item) => item.src);
+    const images = Array.from(new Set([...(photosBySlug.get(club.slug) ?? []), ...galleryImages]))
+      .slice(0, 12)
+      .map((src) => (src.startsWith('http') ? src : `${baseUrl}${src.startsWith('/') ? src : `/${src}`}`));
+
+    return toLocalizedEntries(`/clubs/${club.slug}`, 'weekly', priority, lastModified, locales, images);
   });
+
+  // Landmark + neighbourhood hubs (en/es/de) and the how-to-join guide (en/es/de/fr).
+  const hubIndex = buildHubIndex(hubClubs);
+  const hubRoutes: MetadataRoute.Sitemap = [
+    ...(hubIndex.landmarks.length > 0
+      ? toLocalizedEntries(landmarkHubIndexPath(), 'weekly', 0.8, now, INDEXED_HUB_LOCALES)
+      : []),
+    ...hubIndex.landmarks.flatMap((entry) =>
+      toLocalizedEntries(landmarkHubPath(entry.config.slug), 'weekly', 0.85, now, INDEXED_HUB_LOCALES)
+    ),
+    ...hubIndex.areas.flatMap((entry) =>
+      toLocalizedEntries(areaHubPath(entry.config.slug), 'weekly', 0.8, now, INDEXED_HUB_LOCALES)
+    ),
+    ...toLocalizedEntries(howToJoinGuidePath(), 'monthly', 0.85, new Date('2026-11-30T12:00:00Z'), INDEXED_GUIDE_LOCALES),
+  ];
 
   // Ranked "Best Cannabis Clubs in Barcelona" page (indexed in en/es/de).
   const rankedPageRoutes: MetadataRoute.Sitemap = toLocalizedEntries(
@@ -157,6 +206,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...cityGuidesIndexRoutes,
     ...cityClubsIndexRoutes,
     ...rankedPageRoutes,
+    ...hubRoutes,
     ...clubRoutes,
     ...articleRoutes,
     ...eventRoutes,

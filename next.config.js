@@ -44,6 +44,9 @@ const nextConfig = {
       "media-src 'self' data: blob: https:",
       "font-src 'self' data: https:",
       "connect-src 'self' https: wss:",
+      // MapLibre GL runs its tile parser in a blob: web worker (OpenFreeMap vector tiles).
+      "worker-src 'self' blob:",
+      "child-src 'self' blob:",
       "frame-src 'self' https://challenges.cloudflare.com",
       "object-src 'none'",
       'upgrade-insecure-requests',

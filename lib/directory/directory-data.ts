@@ -1,4 +1,5 @@
 import 'server-only';
+import { resolveClubLogoUrl } from '@/lib/directory/club-logo';
 
 import prisma from '@/lib/prisma';
 import { getPublicClubMapPoint, type PublicClubMapPoint } from '@/lib/club-map';
@@ -9,12 +10,14 @@ import {
   parseScmScoreBreakdown,
   type ScmScoreBreakdown,
 } from '@/lib/directory/scm-score';
+import { getInstagramUrlFromSocialMedia } from '@/lib/directory/instagram';
 
 /**
  * Directory read models for the club page upgrade and the ranked Barcelona page.
  *
- * Every query uses an explicit `select`: `dataProvenance` (incl. `.private`), fees, prices
- * and hours snapshots are never read here, so they can never reach the rendered page.
+ * Every query uses an explicit `select`: fees and prices are never read here, so they can never
+ * reach the rendered page. `dataProvenance` is read only by `getClubProfileExtras`, which keeps
+ * nothing but the public `nearestMetro` field (never `.private`).
  */
 
 const PUBLIC_CLUB_WHERE = {
@@ -22,14 +25,39 @@ const PUBLIC_CLUB_WHERE = {
   verificationStatus: { not: 'INACTIVE' as const },
 };
 
+export interface NearestMetro {
+  station: string;
+  lines: string[];
+}
+
 export interface ClubProfileExtras {
   photos: ClubPhotoMediaInput[];
   coverImageUrl: string | null;
+  logoUrl: string | null;
   scmRank: number | null;
   scmScore: number | null;
   scmScoreBreakdown: ScmScoreBreakdown | null;
   languages: string[];
   minAge: number | null;
+  vibeTags: string[];
+  amenities: string[];
+  /** Raw Club.openingHours Json; parse with lib/directory/opening-hours. */
+  openingHours: unknown;
+  nearestMetro: NearestMetro | null;
+}
+
+function parseNearestMetro(dataProvenance: unknown): NearestMetro | null {
+  if (!dataProvenance || typeof dataProvenance !== 'object') return null;
+  const raw = (dataProvenance as Record<string, unknown>).nearestMetro;
+  if (!raw || typeof raw !== 'object') return null;
+  const { station, lines } = raw as { station?: unknown; lines?: unknown };
+  if (typeof station !== 'string' || !station.trim()) return null;
+  return {
+    station: station.trim().slice(0, 60),
+    lines: Array.isArray(lines)
+      ? lines.filter((line): line is string => typeof line === 'string' && /^[A-Za-z0-9]{1,4}$/.test(line.trim())).map((line) => line.trim()).slice(0, 6)
+      : [],
+  };
 }
 
 export async function getClubProfileExtras(clubId: string): Promise<ClubProfileExtras | null> {
@@ -38,11 +66,17 @@ export async function getClubProfileExtras(clubId: string): Promise<ClubProfileE
       where: { id: clubId },
       select: {
         coverImageUrl: true,
+        slug: true,
+        logoUrl: true,
         scmRank: true,
         scmScore: true,
         scmScoreBreakdown: true,
         languages: true,
         minAge: true,
+        vibeTags: true,
+        amenities: true,
+        openingHours: true,
+        dataProvenance: true,
         photos: {
           select: { url: true, altText: true, displayOrder: true, isHero: true },
           orderBy: [{ isHero: 'desc' }, { displayOrder: 'asc' }],
@@ -58,11 +92,16 @@ export async function getClubProfileExtras(clubId: string): Promise<ClubProfileE
     return {
       photos: club.photos,
       coverImageUrl: club.coverImageUrl,
+      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
       scmRank: club.scmRank,
       scmScore: club.scmScore,
       scmScoreBreakdown: parseScmScoreBreakdown(club.scmScoreBreakdown),
       languages: club.languages.map((code) => code.trim().toLowerCase()).filter(Boolean),
       minAge: club.minAge,
+      vibeTags: club.vibeTags,
+      amenities: club.amenities,
+      openingHours: club.openingHours,
+      nearestMetro: parseNearestMetro(club.dataProvenance),
     };
   } catch (error) {
     console.error('getClubProfileExtras error:', error);
@@ -76,9 +115,13 @@ export interface NearbyClub {
   name: string;
   neighborhood: string;
   coverImageUrl: string | null;
+  logoUrl: string | null;
   images: string[];
   isVerified: boolean;
   verificationStatus: string;
+  scmRank: number | null;
+  scmScore: number | null;
+  googleRating: number | null;
   mapPoint: PublicClubMapPoint;
   distanceMeters: number;
   walkingMinutes: number;
@@ -99,9 +142,13 @@ export async function getNearbyClubs(
         name: true,
         neighborhood: true,
         coverImageUrl: true,
+        logoUrl: true,
         images: true,
         isVerified: true,
         verificationStatus: true,
+        scmRank: true,
+        scmScore: true,
+        googleRatingSnapshot: true,
         coordinates: true,
       },
     });
@@ -115,9 +162,13 @@ export async function getNearbyClubs(
         name: club.name,
         neighborhood: club.neighborhood,
         coverImageUrl: club.coverImageUrl,
+        logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
         images: club.images,
         isVerified: club.isVerified,
         verificationStatus: club.verificationStatus,
+        scmRank: club.scmRank,
+        scmScore: club.scmScore,
+        googleRating: club.googleRatingSnapshot,
         mapPoint,
         point: mapPoint,
       }];
@@ -145,6 +196,13 @@ export interface RankedClub {
   googleReviewCount: number | null;
   coverImageUrl: string | null;
   images: string[];
+  /** Pre-rendered square logo tile (render with ClubLogo; null -> monogram). */
+  logoUrl: string | null;
+  /** Controlled-vocabulary keys from lib/directory/tags.ts (unknown legacy values are ignored by resolveClubTags). */
+  vibeTags: string[];
+  amenities: string[];
+  /** Public Instagram profile URL derived from socialMedia.instagram (null when missing/invalid). */
+  instagramUrl: string | null;
   shortDescription: string | null;
   localizedContent: unknown;
   isVerified: boolean;
@@ -169,6 +227,10 @@ const RANKED_SELECT = {
   googleReviewCountSnapshot: true,
   coverImageUrl: true,
   images: true,
+  logoUrl: true,
+  vibeTags: true,
+  amenities: true,
+  socialMedia: true,
   shortDescription: true,
   localizedContent: true,
   isVerified: true,
@@ -181,7 +243,9 @@ const RANKED_SELECT = {
 
 /**
  * Active clubs in a city that carry an SCM rank, ordered by rank, merged with the read-only
- * static overrides (an override only fills a rank no DB row already holds).
+ * static overrides. An override is skipped only when its club already carries a DB rank; if a DB
+ * row holds the same rank number, the override (the SCM Verified pick) is listed first so it is
+ * never silently dropped while ranks are being renumbered.
  */
 export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub[]> {
   try {
@@ -206,6 +270,10 @@ export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub
       googleReviewCount: row.googleReviewCountSnapshot,
       coverImageUrl: row.coverImageUrl,
       images: row.images,
+      logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
+      vibeTags: row.vibeTags,
+      amenities: row.amenities,
+      instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
       shortDescription: row.shortDescription,
       localizedContent: row.localizedContent,
       isVerified: row.isVerified,
@@ -216,11 +284,8 @@ export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub
       staticOverride: false,
     }));
 
-    const takenRanks = new Set(ranked.map((club) => club.rank));
     const takenSlugs = new Set(ranked.map((club) => club.slug));
-    const pendingOverrides = STATIC_RANKED_OVERRIDES.filter(
-      (override) => !takenRanks.has(override.rank) && !takenSlugs.has(override.slug)
-    );
+    const pendingOverrides = STATIC_RANKED_OVERRIDES.filter((override) => !takenSlugs.has(override.slug));
 
     if (pendingOverrides.length > 0) {
       const overrideRows = await prisma.club.findMany({
@@ -246,6 +311,10 @@ export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub
           googleReviewCount: row.googleReviewCountSnapshot ?? override.googleReviewCount,
           coverImageUrl: row.coverImageUrl,
           images: row.images,
+          logoUrl: resolveClubLogoUrl(row.slug, row.logoUrl),
+          vibeTags: row.vibeTags,
+          amenities: row.amenities,
+          instagramUrl: getInstagramUrlFromSocialMedia(row.socialMedia),
           shortDescription: row.shortDescription,
           localizedContent: row.localizedContent,
           isVerified: row.isVerified,
@@ -258,7 +327,7 @@ export async function getRankedClubs(citySlug = 'barcelona'): Promise<RankedClub
       }
     }
 
-    return ranked.sort((a, b) => a.rank - b.rank);
+    return ranked.sort((a, b) => a.rank - b.rank || Number(b.staticOverride) - Number(a.staticOverride));
   } catch (error) {
     console.error('getRankedClubs error:', error);
     return [];

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Shield, AlertOctagon, X } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
@@ -33,8 +33,6 @@ export default function LegalDisclaimerModal() {
   );
   const [hasAgreed, setHasAgreed] = useState(false);
   const [isDelayComplete, setIsDelayComplete] = useState(false);
-  const idSeed = useId();
-  const sessionId = idSeed.replace(/[^a-zA-Z0-9]/g, '').slice(-8).padStart(8, '0');
   const isOpen = requiresConsent && isDelayComplete;
 
   useEffect(() => {
@@ -144,10 +142,7 @@ export default function LegalDisclaimerModal() {
                   )}
                 </Button>
               </div>
-              
-              <p className="mt-6 break-all text-center font-mono text-[10px] text-muted-foreground/50 sm:break-normal">
-                {t('trust.legal_modal.session_prefix')} {sessionId} • {t('trust.legal_modal.secure_connection')}
-              </p>
+
             </div>
           </motion.div>
         </motion.div>

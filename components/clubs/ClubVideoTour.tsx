@@ -9,9 +9,13 @@ import { ClubVideoMediaItem } from '@/lib/club-media';
 interface ClubVideoTourProps {
   video: ClubVideoMediaItem;
   clubName: string;
+  /** Hide the "Experience the atmosphere" divider when the page renders its own heading. */
+  showHeading?: boolean;
+  /** Overrides the frame sizing (aspect ratio / max width) of the player. */
+  frameClassName?: string;
 }
 
-export default function ClubVideoTour({ video, clubName }: ClubVideoTourProps) {
+export default function ClubVideoTour({ video, clubName, showHeading = true, frameClassName }: ClubVideoTourProps) {
   const { t } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -103,20 +107,22 @@ export default function ClubVideoTour({ video, clubName }: ClubVideoTourProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4 px-2">
-        <div className="h-[1px] flex-grow bg-white/10" />
-        <span className="text-[10px] uppercase tracking-[0.3em] text-brand font-bold">
-          {t('club_profile.virtual_tour')}
-        </span>
-        <div className="h-[1px] w-12 bg-white/10" />
-      </div>
+      {showHeading ? (
+        <div className="flex items-center gap-4 px-2">
+          <div className="h-[1px] flex-grow bg-white/10" />
+          <span className="text-[10px] uppercase tracking-[0.3em] text-brand font-bold">
+            {t('club_profile.virtual_tour')}
+          </span>
+          <div className="h-[1px] w-12 bg-white/10" />
+        </div>
+      ) : null}
 
       <motion.div
         ref={containerRef}
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        className={`${glassCardClass} group cursor-pointer aspect-[9/16] sm:aspect-[4/5] max-w-2xl mx-auto`}
+        className={`${glassCardClass} group cursor-pointer ${frameClassName ?? 'aspect-[9/16] sm:aspect-[4/5] max-w-2xl mx-auto'}`}
         onClick={() => {
           void togglePlay();
         }}

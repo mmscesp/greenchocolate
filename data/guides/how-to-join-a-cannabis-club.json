@@ -1,0 +1,202 @@
+{
+  "en": {
+    "title": "How to Join a Cannabis Club in Barcelona (2026 Guide)",
+    "metaDescription": "How visitors join a cannabis social club in Barcelona: step by step, what to bring, age rules, referral vs. walk-in requests and the mistakes to avoid.",
+    "h1": "How to join a cannabis club in Barcelona",
+    "subtitle": "Five steps, what to bring and the mistakes that get visitors turned away.",
+    "answer": "Barcelona's cannabis clubs are private, non-profit members' associations, not shops. To join, you request membership at the club, show a passport or national ID, meet its minimum age and follow its admission process. Some clubs also ask for a referral from an existing member or keep a waiting list.",
+    "steps": [
+      { "title": "Shortlist two or three clubs", "body": "Compare neighbourhood, minimum age, languages and atmosphere. Keep a backup in case a club is full or asks for a referral." },
+      { "title": "Check the club's own requirements", "body": "Read the club profile (age, languages, contact channel). If something is unclear, ask the club directly through its official website or social profile." },
+      { "title": "Request membership through official channels", "body": "Ask at the club or through its own channel. Ignore street promoters and strangers who message you with an offer: serious clubs do not work that way." },
+      { "title": "Bring your ID and expect an intake", "body": "Show a valid passport or national ID. Expect paperwork, house rules and sometimes a wait. Admission is never guaranteed." },
+      { "title": "Respect the club inside and outside", "body": "Keep your phone away, respect other members' privacy and follow staff guidance. Do not consume in public after you leave." }
+    ],
+    "bring": [
+      "A valid passport or national ID (the original, not a photo)",
+      "The name of the member who referred you, if you have one",
+      "The club's official address and contact, saved offline",
+      "Time: an intake can take a while, so don't plan it as a quick stop"
+    ],
+    "routes": [
+      { "route": "Referral from a member", "how": "An existing member vouches for you, or the club confirms you in advance.", "best": "Visitors who know a member", "watch": "Never pay a stranger for an \"invitation\"." },
+      { "route": "Request at the club", "how": "You ask at the entrance, show ID and follow the intake process.", "best": "Most first-time visitors", "watch": "A club may be full or ask you to come back later." },
+      { "route": "Online pre-registration", "how": "Some clubs take a request through their own website or form before you visit.", "best": "Planning ahead", "watch": "Use only the club's official site; you still show ID in person." }
+    ],
+    "mistakes": [
+      "Turning up without a passport or national ID",
+      "Following street promoters or paying strangers for access",
+      "Treating the club like a shop or an Amsterdam coffeeshop",
+      "Bringing friends the club has not agreed to admit",
+      "Taking photos inside or sharing the club's location online",
+      "Consuming in public after leaving the club"
+    ],
+    "faq": [
+      { "q": "Can tourists join a cannabis club in Barcelona?", "a": "Each club decides who it admits. In practice you request membership at the club with a passport or national ID and follow its admission process; some clubs also require a referral from an existing member or keep a waiting list." },
+      { "q": "What is the minimum age to join?", "a": "{{ageAnswer}}" },
+      { "q": "Do I need an invitation?", "a": "Not always. Some clubs ask for a referral from an existing member; others take membership requests at the door or through their own website. Check the club's profile and contact the club directly. Never pay a stranger for an invitation." },
+      { "q": "What should I bring?", "a": "A valid passport or national ID (the original). If a member referred you or the club confirmed you in advance, have those details ready too." },
+      { "q": "How long does joining take?", "a": "It depends on the club. Some complete the intake on the spot; others need a referral, an approval step or a waiting period. Keep a backup club on your list." }
+    ],
+    "ageAnswer": "Of the {{total}} clubs in the SCM Barcelona Index with a published age policy, {{common}} admit adults from {{commonAge}}; {{others}}. Each club profile shows its own age policy.",
+    "ageOthers": "the others set {{list}}",
+    "ageItem": "{{age}} ({{count}})",
+    "ageFallback": "Most clubs admit adults from 18, and some set 21. Each club profile shows its own age policy.",
+    "links": [
+      { "slug": "first-time-barcelona-cannabis-club", "label": "Your first time in a Barcelona cannabis club" },
+      { "slug": "barcelona-membership-rules-2026", "label": "Membership rules in Barcelona clubs" },
+      { "slug": "scams-red-flags", "label": "Scams and red flags to avoid" },
+      { "slug": "is-weed-legal", "label": "Is weed legal in Barcelona?" }
+    ]
+  },
+  "es": {
+    "title": "Cómo Hacerse Socio de un Club Cannábico en Barcelona (2026)",
+    "metaDescription": "Cómo hacerse socio de un club social cannábico en Barcelona: pasos, qué llevar, edad mínima, aval o solicitud en el club y errores que debes evitar.",
+    "h1": "Cómo hacerse socio de un club cannábico en Barcelona",
+    "subtitle": "Cinco pasos, qué llevar y los errores por los que se rechaza a muchos visitantes.",
+    "answer": "Los clubs cannábicos de Barcelona son asociaciones privadas de socios sin ánimo de lucro, no tiendas. Para entrar, solicitas la membresía en el club, muestras pasaporte o DNI, cumples la edad mínima y sigues su proceso de admisión. Algunos clubs piden además el aval de un socio o tienen lista de espera.",
+    "steps": [
+      { "title": "Elige dos o tres clubs", "body": "Compara barrio, edad mínima, idiomas y ambiente. Ten una alternativa por si un club está completo o pide aval." },
+      { "title": "Revisa los requisitos del club", "body": "Consulta la ficha del club (edad, idiomas, canal de contacto). Si algo no está claro, pregunta al club en su web oficial o su perfil social." },
+      { "title": "Solicita la membresía por canales oficiales", "body": "Pregunta en el club o por su propio canal. Ignora a captadores en la calle y a desconocidos que te escriben con ofertas: los clubs serios no funcionan así." },
+      { "title": "Lleva tu documento y cuenta con un trámite", "body": "Muestra pasaporte o DNI en vigor. Habrá papeleo, normas de la casa y, a veces, espera. La admisión nunca está garantizada." },
+      { "title": "Respeta el club dentro y fuera", "body": "Guarda el móvil, respeta la privacidad de los socios y sigue las indicaciones del personal. No consumas en la vía pública al salir." }
+    ],
+    "bring": [
+      "Pasaporte o DNI en vigor (el original, no una foto)",
+      "El nombre del socio que te avala, si lo tienes",
+      "La dirección y el contacto oficiales del club, guardados sin conexión",
+      "Tiempo: el trámite puede alargarse, no lo plantees como una parada rápida"
+    ],
+    "routes": [
+      { "route": "Aval de un socio", "how": "Un socio actual te avala o el club te confirma por adelantado.", "best": "Si conoces a un socio", "watch": "Nunca pagues a un desconocido por una \"invitación\"." },
+      { "route": "Solicitud en el club", "how": "Preguntas en la entrada, muestras el documento y sigues el proceso de admisión.", "best": "La mayoría de primeras visitas", "watch": "El club puede estar completo o pedirte que vuelvas otro día." },
+      { "route": "Prerregistro online", "how": "Algunos clubs aceptan la solicitud en su propia web o formulario antes de la visita.", "best": "Para planificar con tiempo", "watch": "Usa solo la web oficial del club; igualmente mostrarás el documento en persona." }
+    ],
+    "mistakes": [
+      "Presentarse sin pasaporte ni DNI",
+      "Seguir a captadores o pagar a desconocidos por entrar",
+      "Tratar el club como una tienda o un coffeeshop de Ámsterdam",
+      "Llevar a amigos que el club no ha aceptado",
+      "Hacer fotos dentro o compartir la ubicación del club en redes",
+      "Consumir en la vía pública al salir del club"
+    ],
+    "faq": [
+      { "q": "¿Pueden los turistas hacerse socios de un club cannábico en Barcelona?", "a": "Cada club decide a quién admite. En la práctica, solicitas la membresía en el club con pasaporte o DNI y sigues su proceso de admisión; algunos clubs exigen además el aval de un socio o tienen lista de espera." },
+      { "q": "¿Qué edad mínima se pide?", "a": "{{ageAnswer}}" },
+      { "q": "¿Necesito invitación?", "a": "No siempre. Algunos clubs piden el aval de un socio; otros aceptan solicitudes en la puerta o en su propia web. Revisa la ficha del club y contacta directamente con él. Nunca pagues a un desconocido por una invitación." },
+      { "q": "¿Qué tengo que llevar?", "a": "Pasaporte o DNI en vigor (el original). Si un socio te avala o el club te confirmó por adelantado, ten también esos datos a mano." },
+      { "q": "¿Cuánto tarda hacerse socio?", "a": "Depende del club. Algunos completan el trámite en el momento; otros necesitan aval, una aprobación o un periodo de espera. Ten otro club como alternativa." }
+    ],
+    "ageAnswer": "De los {{total}} clubs del índice SCM de Barcelona con política de edad publicada, {{common}} admiten a mayores de {{commonAge}}; {{others}}. Cada ficha indica la edad mínima del club.",
+    "ageOthers": "el resto pide {{list}}",
+    "ageItem": "{{age}} ({{count}})",
+    "ageFallback": "La mayoría de clubs admite a mayores de 18 años y algunos piden 21. Cada ficha indica la edad mínima del club.",
+    "links": [
+      { "slug": "first-time-barcelona-cannabis-club", "label": "Tu primera vez en un club cannábico de Barcelona" },
+      { "slug": "barcelona-membership-rules-2026", "label": "Normas de membresía en los clubs de Barcelona" },
+      { "slug": "scams-red-flags", "label": "Estafas y señales de alarma" },
+      { "slug": "is-weed-legal", "label": "¿Es legal la marihuana en Barcelona?" }
+    ]
+  },
+  "de": {
+    "title": "Cannabis Club Barcelona: So wirst du Mitglied (2026)",
+    "metaDescription": "So wirst du Mitglied in einem Cannabis Social Club in Barcelona: Schritte, was du mitbringst, Mindestalter, Empfehlung oder Antrag vor Ort, Fehler.",
+    "h1": "So wirst du Mitglied in einem Cannabis Club in Barcelona",
+    "subtitle": "Fünf Schritte, was du mitbringst und die Fehler, an denen Besucher scheitern.",
+    "answer": "Cannabis Clubs in Barcelona sind private, nicht gewinnorientierte Mitgliedervereine, keine Läden. Du beantragst die Mitgliedschaft im Club, zeigst Reisepass oder Personalausweis, erfüllst das Mindestalter und folgst dem Aufnahmeverfahren. Manche Clubs verlangen zusätzlich die Empfehlung eines Mitglieds oder führen eine Warteliste.",
+    "steps": [
+      { "title": "Zwei oder drei Clubs auswählen", "body": "Vergleiche Viertel, Mindestalter, Sprachen und Atmosphäre. Plane eine Alternative ein, falls ein Club voll ist oder eine Empfehlung verlangt." },
+      { "title": "Anforderungen des Clubs prüfen", "body": "Lies das Clubprofil (Alter, Sprachen, Kontaktweg). Ist etwas unklar, frag den Club direkt über seine offizielle Website oder sein Social-Media-Profil." },
+      { "title": "Nur über offizielle Wege anfragen", "body": "Frag im Club oder über seinen eigenen Kanal. Ignoriere Straßenwerber und Fremde, die dir Angebote schicken: seriöse Clubs arbeiten nicht so." },
+      { "title": "Ausweis mitbringen, Aufnahme einplanen", "body": "Zeig einen gültigen Reisepass oder Personalausweis. Rechne mit Formularen, Hausregeln und manchmal Wartezeit. Eine Aufnahme ist nie garantiert." },
+      { "title": "Den Club drinnen und draußen respektieren", "body": "Handy weg, Privatsphäre der Mitglieder respektieren, Anweisungen des Personals folgen. Nach dem Besuch nicht in der Öffentlichkeit konsumieren." }
+    ],
+    "bring": [
+      "Gültiger Reisepass oder Personalausweis (Original, kein Foto)",
+      "Den Namen des Mitglieds, das dich empfiehlt, falls vorhanden",
+      "Offizielle Adresse und Kontakt des Clubs, offline gespeichert",
+      "Zeit: Die Aufnahme kann dauern, plane keinen schnellen Zwischenstopp"
+    ],
+    "routes": [
+      { "route": "Empfehlung durch ein Mitglied", "how": "Ein Mitglied bürgt für dich oder der Club bestätigt dich vorab.", "best": "Wenn du ein Mitglied kennst", "watch": "Bezahle nie Fremde für eine \"Einladung\"." },
+      { "route": "Antrag im Club", "how": "Du fragst am Eingang, zeigst deinen Ausweis und durchläufst die Aufnahme.", "best": "Die meisten Erstbesucher", "watch": "Der Club kann voll sein oder dich später wiederkommen lassen." },
+      { "route": "Online-Voranmeldung", "how": "Manche Clubs nehmen Anfragen vorab über ihre eigene Website oder ein Formular an.", "best": "Wer vorausplant", "watch": "Nur die offizielle Website des Clubs nutzen; den Ausweis zeigst du trotzdem vor Ort." }
+    ],
+    "mistakes": [
+      "Ohne Reisepass oder Personalausweis auftauchen",
+      "Straßenwerbern folgen oder Fremde für den Zugang bezahlen",
+      "Den Club wie einen Laden oder einen Amsterdamer Coffeeshop behandeln",
+      "Freunde mitbringen, deren Aufnahme der Club nicht zugesagt hat",
+      "Im Club fotografieren oder den Standort online teilen",
+      "Nach dem Besuch in der Öffentlichkeit konsumieren"
+    ],
+    "faq": [
+      { "q": "Können Touristen Mitglied in einem Cannabis Club in Barcelona werden?", "a": "Jeder Club entscheidet selbst, wen er aufnimmt. In der Praxis beantragst du die Mitgliedschaft im Club mit Reisepass oder Personalausweis und folgst dem Aufnahmeverfahren; manche Clubs verlangen zusätzlich eine Empfehlung oder führen eine Warteliste." },
+      { "q": "Welches Mindestalter gilt?", "a": "{{ageAnswer}}" },
+      { "q": "Brauche ich eine Einladung?", "a": "Nicht immer. Manche Clubs verlangen die Empfehlung eines Mitglieds, andere nehmen Anträge am Eingang oder über ihre eigene Website an. Prüfe das Clubprofil und kontaktiere den Club direkt. Bezahle nie Fremde für eine Einladung." },
+      { "q": "Was muss ich mitbringen?", "a": "Einen gültigen Reisepass oder Personalausweis (im Original). Wenn dich ein Mitglied empfohlen oder der Club dich vorab bestätigt hat, halte auch diese Angaben bereit." },
+      { "q": "Wie lange dauert die Aufnahme?", "a": "Das hängt vom Club ab. Manche erledigen die Aufnahme sofort, andere brauchen eine Empfehlung, eine Freigabe oder eine Wartezeit. Plane einen zweiten Club als Alternative ein." }
+    ],
+    "ageAnswer": "Von den {{total}} Clubs im SCM-Index Barcelona mit veröffentlichter Altersregel nehmen {{common}} Erwachsene ab {{commonAge}} auf; {{others}}. Jedes Clubprofil nennt die eigene Altersregel.",
+    "ageOthers": "die übrigen verlangen {{list}}",
+    "ageItem": "{{age}} ({{count}})",
+    "ageFallback": "Die meisten Clubs nehmen Erwachsene ab 18 auf, einige erst ab 21. Jedes Clubprofil nennt die eigene Altersregel.",
+    "links": [
+      { "slug": "first-time-barcelona-cannabis-club", "label": "Dein erster Besuch in einem Cannabis Club in Barcelona" },
+      { "slug": "barcelona-membership-rules-2026", "label": "Mitgliedsregeln in Barcelonas Clubs" },
+      { "slug": "scams-red-flags", "label": "Betrugsmaschen und Warnsignale" },
+      { "slug": "is-weed-legal", "label": "Ist Cannabis in Barcelona legal?" }
+    ]
+  },
+  "fr": {
+    "title": "Club Cannabis Barcelone : Comment Devenir Membre (2026)",
+    "metaDescription": "Comment devenir membre d'un club social cannabique à Barcelone : étapes, quoi apporter, âge minimum, parrainage ou demande sur place, erreurs à éviter.",
+    "h1": "Comment devenir membre d'un club de cannabis à Barcelone",
+    "subtitle": "Cinq étapes, quoi apporter et les erreurs qui font refuser beaucoup de visiteurs.",
+    "answer": "Les clubs de cannabis de Barcelone sont des associations privées de membres à but non lucratif, pas des boutiques. Pour y entrer, vous demandez l'adhésion au club, présentez un passeport ou une carte d'identité, respectez l'âge minimum et suivez sa procédure d'admission. Certains clubs exigent aussi le parrainage d'un membre ou ont une liste d'attente.",
+    "steps": [
+      { "title": "Choisir deux ou trois clubs", "body": "Comparez quartier, âge minimum, langues et ambiance. Gardez une alternative si un club est complet ou demande un parrainage." },
+      { "title": "Vérifier les conditions du club", "body": "Lisez la fiche du club (âge, langues, moyen de contact). En cas de doute, contactez le club via son site officiel ou son profil social." },
+      { "title": "Faire la demande par les canaux officiels", "body": "Demandez au club ou via son propre canal. Ignorez les rabatteurs de rue et les inconnus qui vous écrivent avec une offre : les clubs sérieux ne fonctionnent pas ainsi." },
+      { "title": "Apporter sa pièce d'identité et prévoir l'accueil", "body": "Présentez un passeport ou une carte d'identité valide. Comptez formulaires, règlement intérieur et parfois de l'attente. L'admission n'est jamais garantie." },
+      { "title": "Respecter le club, dedans comme dehors", "body": "Rangez votre téléphone, respectez la vie privée des membres et suivez les consignes du personnel. Ne consommez pas dans la rue en sortant." }
+    ],
+    "bring": [
+      "Un passeport ou une carte d'identité valide (l'original, pas une photo)",
+      "Le nom du membre qui vous parraine, le cas échéant",
+      "L'adresse et le contact officiels du club, enregistrés hors ligne",
+      "Du temps : l'accueil peut prendre un moment, ne prévoyez pas un simple arrêt"
+    ],
+    "routes": [
+      { "route": "Parrainage par un membre", "how": "Un membre se porte garant pour vous ou le club vous confirme à l'avance.", "best": "Si vous connaissez un membre", "watch": "Ne payez jamais un inconnu pour une « invitation »." },
+      { "route": "Demande au club", "how": "Vous demandez à l'entrée, présentez votre pièce d'identité et suivez la procédure.", "best": "La plupart des premières visites", "watch": "Le club peut être complet ou vous demander de revenir plus tard." },
+      { "route": "Pré-inscription en ligne", "how": "Certains clubs acceptent une demande via leur propre site ou formulaire avant la visite.", "best": "Pour anticiper", "watch": "Utilisez uniquement le site officiel du club ; la pièce d'identité reste à présenter sur place." }
+    ],
+    "mistakes": [
+      "Venir sans passeport ni carte d'identité",
+      "Suivre des rabatteurs ou payer des inconnus pour entrer",
+      "Traiter le club comme une boutique ou un coffeeshop d'Amsterdam",
+      "Venir avec des amis que le club n'a pas acceptés",
+      "Prendre des photos à l'intérieur ou partager la localisation en ligne",
+      "Consommer dans la rue en sortant du club"
+    ],
+    "faq": [
+      { "q": "Les touristes peuvent-ils devenir membres d'un club de cannabis à Barcelone ?", "a": "Chaque club décide qui il admet. En pratique, vous demandez l'adhésion au club avec un passeport ou une carte d'identité et suivez sa procédure d'admission ; certains clubs exigent aussi un parrainage ou ont une liste d'attente." },
+      { "q": "Quel est l'âge minimum ?", "a": "{{ageAnswer}}" },
+      { "q": "Faut-il une invitation ?", "a": "Pas toujours. Certains clubs demandent le parrainage d'un membre ; d'autres acceptent les demandes à l'entrée ou via leur propre site. Consultez la fiche du club et contactez-le directement. Ne payez jamais un inconnu pour une invitation." },
+      { "q": "Que faut-il apporter ?", "a": "Un passeport ou une carte d'identité valide (l'original). Si un membre vous parraine ou si le club vous a confirmé à l'avance, gardez aussi ces informations à portée de main." },
+      { "q": "Combien de temps faut-il pour devenir membre ?", "a": "Cela dépend du club. Certains finalisent l'accueil sur place ; d'autres demandent un parrainage, une validation ou un délai d'attente. Gardez un autre club en alternative." }
+    ],
+    "ageAnswer": "Sur les {{total}} clubs de l'index SCM de Barcelone qui publient leur politique d'âge, {{common}} admettent les adultes dès {{commonAge}} ans ; {{others}}. Chaque fiche indique l'âge minimum du club.",
+    "ageOthers": "les autres exigent {{list}}",
+    "ageItem": "{{age}} ans ({{count}})",
+    "ageFallback": "La plupart des clubs admettent les adultes dès 18 ans et certains exigent 21 ans. Chaque fiche indique l'âge minimum du club.",
+    "links": [
+      { "slug": "first-time-barcelona-cannabis-club", "label": "Votre première visite dans un club de Barcelone" },
+      { "slug": "barcelona-membership-rules-2026", "label": "Les règles d'adhésion des clubs de Barcelone" },
+      { "slug": "scams-red-flags", "label": "Arnaques et signaux d'alerte" },
+      { "slug": "is-weed-legal", "label": "Le cannabis est-il légal à Barcelone ?" }
+    ]
+  }
+}

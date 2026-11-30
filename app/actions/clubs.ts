@@ -3,6 +3,7 @@
 // Club Data Access Layer
 // Server Actions for fetching clubs
 
+import { resolveClubLogoUrl } from '@/lib/directory/club-logo';
 import { prisma } from '@/lib/prisma';
 import { createClient } from '@/lib/supabase/server';
 import { Prisma } from '@prisma/client';
@@ -10,6 +11,8 @@ import { revalidatePath } from 'next/cache';
 import { i18n } from '@/lib/i18n-config';
 import { getPublicClubMapPoint, type PublicClubMapPoint } from '@/lib/club-map';
 import { readSeoIndexable } from '@/lib/seo/club-indexing';
+import { getInstagramUrlFromSocialMedia } from '@/lib/directory/instagram';
+import { getLocalizedClubContent } from '@/lib/seo/club-metadata';
 import { z } from 'zod';
 
 // Use any for JSON fields to avoid Prisma 7 type issues
@@ -57,15 +60,51 @@ function getClubPriorityRank(club: { slug: string; verificationStatus?: string |
   return 4;
 }
 
-function sortClubsForPublicDisplay<T extends { slug: string; name: string; verificationStatus?: string | null; isVerified?: boolean }>(clubs: T[]): T[] {
-  return [...clubs].sort((a, b) => {
-    const priorityDelta = getClubPriorityRank(a) - getClubPriorityRank(b);
-    if (priorityDelta !== 0) {
-      return priorityDelta;
-    }
+type PublicSortable = {
+  slug: string;
+  name: string;
+  verificationStatus?: string | null;
+  isVerified?: boolean;
+  googleRatingSnapshot?: number | null;
+  googleReviewCountSnapshot?: number | null;
+};
 
+/** Bayesian-weighted Google rating: a 5.0 from 12 reviews must not outrank a 4.9 from 4,000. */
+function weightedGoogleRating(club: PublicSortable): number {
+  const rating = club.googleRatingSnapshot ?? 0;
+  const count = club.googleReviewCountSnapshot ?? 0;
+  const prior = 4.3;
+  const weight = 150;
+  return (rating * count + prior * weight) / (count + weight);
+}
+
+/**
+ * Public order: Club 311 (SCM Verified pick) first, then featured/verified profiles, then every club that
+ * carries an SCM rank in rank order, then the rest by weighted Google rating. Never alphabetical noise.
+ */
+function sortClubsForPublicDisplay<T extends PublicSortable>(clubs: T[], rankBySlug?: Map<string, number | null>): T[] {
+  return [...clubs].sort((a, b) => {
+    const priorityDelta = Math.min(getClubPriorityRank(a), 3) - Math.min(getClubPriorityRank(b), 3);
+    if (priorityDelta !== 0) return priorityDelta;
+    const ra = rankBySlug?.get(a.slug) ?? null;
+    const rb = rankBySlug?.get(b.slug) ?? null;
+    if (ra !== null || rb !== null) {
+      if (ra === null) return 1;
+      if (rb === null) return -1;
+      if (ra !== rb) return ra - rb;
+    }
+    const wd = weightedGoogleRating(b) - weightedGoogleRating(a);
+    if (Math.abs(wd) > 1e-9) return wd;
     return a.name.localeCompare(b.name);
   });
+}
+
+function sortByPublicRank(ranks: Map<string, number | null>) {
+  return <T extends PublicSortable>(items: T[]): T[] => sortClubsForPublicDisplay(items, ranks);
+}
+
+function rankMap(clubs: { slug: string; scmRank?: number | null }[]): Map<string, number | null> {
+  return new Map(clubs.map((club) => [club.slug, club.scmRank ?? null]));
 }
 
 // JSON field validation schemas
@@ -221,7 +260,7 @@ function toManagedClubProfile(club: {
     foundedYear: club.foundedYear,
     cityName: club.city.name,
     citySlug: club.city.slug,
-    logoUrl: club.logoUrl,
+    logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
     coverImageUrl: club.coverImageUrl,
     isVerified: club.isVerified,
     isActive: club.isActive,
@@ -320,6 +359,10 @@ export interface ClubCard {
   mapPoint: PublicClubMapPoint | null;
   /** SEO: decoupled from verification (see lib/seo/club-indexing.ts). */
   seoIndexable?: boolean;
+  /** Public Instagram profile URL (from socialMedia.instagram), when known. */
+  instagramUrl?: string | null;
+  /** One-line card taglines per locale (localizedContent.{lang}.shortDescription). */
+  taglines?: Partial<Record<'en' | 'es' | 'de' | 'fr', string>>;
 }
 
 export interface ClubDetail extends ClubCard {
@@ -411,6 +454,16 @@ export interface ClubPanelOverview {
 /**
  * Get Clubs with Filters
  */
+/** Small per-locale tagline map for list cards (avoids shipping the whole localizedContent blob). */
+function buildCardTaglines(localizedContent: unknown): ClubCard['taglines'] {
+  const out: NonNullable<ClubCard['taglines']> = {};
+  for (const lang of ['en', 'es', 'de', 'fr'] as const) {
+    const text = getLocalizedClubContent(localizedContent, lang)?.shortDescription?.trim();
+    if (text) out[lang] = text;
+  }
+  return out;
+}
+
 export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
   try {
     const validatedFilters = filters ? clubFiltersSchema.parse(filters) : undefined;
@@ -475,7 +528,7 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
       orderBy: { name: 'asc' },
     });
 
-    return sortClubsForPublicDisplay(clubs.map((club: ClubWithCity & { reviews: { rating: number }[] }) => {
+    return sortByPublicRank(rankMap(clubs))(clubs.map((club: ClubWithCity & { reviews: { rating: number }[] }) => {
       const ratings = club.reviews.map(r => r.rating);
       const avgRating = ratings.length > 0
         ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10
@@ -490,7 +543,7 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
         cityName: club.city.name,
         citySlug: club.city.slug,
         images: club.images,
-        logoUrl: club.logoUrl,
+        logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
         rating: avgRating,
         reviewCount: ratings.length,
         priceRange: club.priceRange,
@@ -512,6 +565,8 @@ export async function getClubs(filters?: ClubFilters): Promise<ClubCard[]> {
         foundedYear: club.foundedYear,
         mapPoint: getPublicClubMapPoint(club.coordinates),
         seoIndexable: readSeoIndexable(club),
+        instagramUrl: getInstagramUrlFromSocialMedia(club.socialMedia),
+        taglines: buildCardTaglines((club as { localizedContent?: unknown }).localizedContent),
       };
     }));
   } catch (error) {
@@ -564,7 +619,7 @@ export async function getClubBySlug(slug: string): Promise<ClubDetail | null> {
       cityName: club.city.name,
       citySlug: club.city.slug,
       images: club.images,
-      logoUrl: club.logoUrl,
+      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
       rating: null,
       reviewCount: null,
       priceRange: club.priceRange,
@@ -623,7 +678,7 @@ export async function getFeaturedClubs(limit = 6): Promise<ClubCard[]> {
       take: validatedLimit,
     });
 
-    return sortClubsForPublicDisplay(clubs.map((club: ClubWithCity) => ({
+    return sortByPublicRank(rankMap(clubs))(clubs.map((club: ClubWithCity) => ({
       id: club.id,
       name: club.name,
       slug: club.slug,
@@ -632,7 +687,7 @@ export async function getFeaturedClubs(limit = 6): Promise<ClubCard[]> {
       cityName: club.city.name,
       citySlug: club.city.slug,
       images: club.images,
-      logoUrl: club.logoUrl,
+      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
       rating: null,
       reviewCount: null,
       priceRange: club.priceRange,
@@ -692,7 +747,7 @@ export async function getCityNeighbors(clubId: string, limit = 4): Promise<ClubC
       take: validatedLimit,
     });
 
-    return sortClubsForPublicDisplay(neighbors.map((clubItem: ClubWithCity) => ({
+    return sortByPublicRank(rankMap(neighbors))(neighbors.map((clubItem: ClubWithCity) => ({
       id: clubItem.id,
       name: clubItem.name,
       slug: clubItem.slug,
@@ -701,7 +756,7 @@ export async function getCityNeighbors(clubId: string, limit = 4): Promise<ClubC
       cityName: clubItem.city.name,
       citySlug: clubItem.city.slug,
       images: clubItem.images,
-      logoUrl: clubItem.logoUrl,
+      logoUrl: resolveClubLogoUrl(clubItem.slug, clubItem.logoUrl),
       rating: null,
       reviewCount: null,
       priceRange: clubItem.priceRange,
@@ -1215,7 +1270,7 @@ export async function getUserFavorites(userId: string) {
       cityName: fav.club.city.name,
       citySlug: fav.club.city.slug,
       images: fav.club.images,
-      logoUrl: fav.club.logoUrl,
+      logoUrl: resolveClubLogoUrl(fav.club.slug, fav.club.logoUrl),
       rating: null,
       reviewCount: null,
       priceRange: fav.club.priceRange,
@@ -1368,7 +1423,7 @@ export async function getClubForAdmin(authId: string) {
       cityName: club.city.name,
       citySlug: club.city.slug,
       images: club.images,
-      logoUrl: club.logoUrl,
+      logoUrl: resolveClubLogoUrl(club.slug, club.logoUrl),
       rating: null,
       reviewCount: null,
       priceRange: club.priceRange,

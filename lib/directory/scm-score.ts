@@ -54,7 +54,8 @@ export interface StaticRankedOverride {
 export const STATIC_RANKED_OVERRIDES: readonly StaticRankedOverride[] = [
   {
     slug: 'club-311-barcelona',
-    rank: 32,
+    // Owner rule: the SCM Verified profile is always pinned first; everyone else is renumbered from 2.
+    rank: 1,
     score: 74,
     breakdown: { google: 32, reputation: 14, facilities: 12, community: 8, access: 8 },
     googleRating: 4.9,
