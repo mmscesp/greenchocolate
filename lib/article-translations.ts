@@ -62,7 +62,8 @@ La brecha entre expectativa y realidad es donde aparecen las estafas y los error
 - Lee [Spain's Cannabis Laws](/en/editorial/spain-cannabis-laws-tourists)
 - Usa [the directory](/en/spain/barcelona/clubs) antes de viajar`,
       tags: ['Cultura', 'Barcelona', 'Amsterdam'],
-    },
+    },
+
     'cannabis-social-club-history-spain': {
       title: 'Como empezaron los clubes sociales de cannabis en España',
       excerpt: 'Una cronologia practica sobre como las asociaciones privadas de cannabis evolucionaron hasta el modelo de club actual.',
@@ -94,7 +95,9 @@ La historia del modelo no es solo cultural. Tambien es legal. Los clubes han viv
 
 Si quieres la version practica para visitantes, lee [What Cannabis Social Clubs in Spain Actually Are](/en/editorial/what-are-cannabis-social-clubs-spain).`,
       tags: ['Cultura', 'Historia', 'España'],
-    },
+    },
+
+
     'what-are-cannabis-social-clubs-spain': {
       title: 'Que son realmente los clubes sociales de cannabis en España y por que importa para tu viaje',
       excerpt: 'Los CSC en España no son coffeeshops ni dispensarios. Esta guia explica que son de verdad y por que entenderlo cambia todo.',
@@ -479,9 +482,12 @@ Despues:
     'is-weed-legal': {
       title: 'Es legal la hierba en Barcelona en 2026? Reglas reales, multas y zonas grises',
       excerpt: 'Barcelona no es Amsterdam. Quien confunde tolerancia privada con libertad publica eleva su riesgo de forma innecesaria.',
-      metaTitle: 'Es legal la hierba en Barcelona en 2026? Multas y reglas',
+      metaTitle: '¿Es legal la marihuana en Barcelona? Multas, reglas y clubs (2026)',
       metaDescription: 'Es legal la hierba en Barcelona? Conoce la realidad 2026: multas publicas, limites de clubes privados y errores frecuentes de turistas.',
-      content: `No, la hierba no es simplemente "legal" en Barcelona. La forma correcta de entenderlo es otra: la conducta privada se trata de manera distinta a la conducta publica, y los turistas se meten en problemas cuando borran esa diferencia.
+      content: `[!INFO] Respuesta corta
+No. En Barcelona no es legal comprar, llevar ni consumir cannabis en la vía pública. La posesión o el consumo en público es una infracción administrativa según la Ley Orgánica 4/2015, con multas desde 601 €. El consumo privado entre adultos, también dentro de asociaciones cannábicas privadas, está en una zona gris: tolerado en la práctica, nunca una licencia. No hay tiendas legales y ningún club está obligado a admitirte.
+
+No, la hierba no es simplemente "legal" en Barcelona. La forma correcta de entenderlo es otra: la conducta privada se trata de manera distinta a la conducta publica, y los turistas se meten en problemas cuando borran esa diferencia.
 
 ## La regla central: publico y privado no son lo mismo
 
@@ -527,7 +533,37 @@ En la practica eso implica:
 - lleva en orden identificacion y datos de membresia
 - mueve cualquier visita con maxima discrecion
 
-Si quieres mas contexto, lee [Spain's Cannabis Laws for Tourists](/en/editorial/spain-cannabis-laws-tourists) y [Barcelona Cannabis Scams](/en/editorial/scams-red-flags).`,
+## Qué hacer a partir de aquí
+
+Si aun así quieres visitar un club, hazlo por la vía lenta y verificable:
+
+- compara clubs en [el mapa de clubs de Barcelona](/es/spain/barcelona/clubs) o empieza por [el ranking](/es/spain/barcelona/best-cannabis-clubs)
+- lee [cómo hacerse socio de un club cannábico en Barcelona](/es/spain/barcelona/guides/how-to-join-a-cannabis-club) antes de ir
+- si te alojas en el centro, mira [clubs cerca de Plaça Catalunya](/es/spain/barcelona/near/placa-catalunya) o [cerca de la Sagrada Família](/es/spain/barcelona/near/sagrada-familia)
+
+Si quieres mas contexto, lee [Leyes del cannabis en España](/es/editorial/spain-cannabis-laws-tourists) y [Estafas de cannabis en Barcelona](/es/editorial/scams-red-flags).
+
+## Preguntas frecuentes
+
+### ¿Es legal la marihuana en Barcelona en 2026?
+
+No. En España no existe un mercado legal de venta. Poseer o consumir cannabis en lugares públicos es una infracción administrativa, y el consumo privado entre adultos solo se tolera en un sentido estrecho, de zona gris.
+
+### ¿Cuál es la multa por fumar porros en la calle en Barcelona?
+
+El consumo o la tenencia en lugares públicos es una infracción grave según la Ley Orgánica 4/2015, con multas desde 601 €. Normalmente no es delito, pero la multa es real y la policía tiene amplio margen.
+
+### ¿Son legales los clubs cannábicos de Barcelona?
+
+Los clubs sociales de cannabis son asociaciones privadas sin ánimo de lucro que funcionan en una zona gris. Los tribunales y las autoridades han tolerado algunos y han cerrado otros. Ser socio no es un escudo legal y ningún club es una tienda abierta al público.
+
+### ¿Pueden los turistas entrar en un club cannábico de Barcelona?
+
+Algunos clubs aceptan como socios a visitantes adultos, normalmente desde los 18 años y a veces desde los 21, con pasaporte o DNI. Otros piden un aval o no aceptan visitantes. La entrada nunca está garantizada.
+
+### ¿Se puede comprar marihuana legalmente en algún sitio de Barcelona?
+
+No. No hay tiendas de cannabis con licencia. Quien vende en la calle, por mensaje privado o a domicilio actúa fuera de la ley, y muchas de esas ofertas son estafas.`,
       tags: ['Legal', 'Multas', 'Policia', 'Guia para turistas'],
     },
     'scams-red-flags': {
@@ -619,6 +655,150 @@ No te guies por rumores ni por lo que hizo otro turista el verano pasado.
 Si quieres la version centrada en Barcelona, lee [Is Weed Legal in Barcelona in 2026?](/en/editorial/is-weed-legal).`,
       tags: ['Legal', 'Turistas', 'España'],
     },
+    'arriving-in-barcelona-cannabis-clubs': {
+      title: 'Llegar a Barcelona: clubs cannábicos cerca del aeropuerto y qué hacer primero',
+      excerpt: 'En el aeropuerto no hay ningún club, y la primera hora es cuando los visitantes toman las peores decisiones. Así se llega con calma de El Prat a un club en la ciudad.',
+      metaTitle: 'Clubs cannábicos cerca del aeropuerto de Barcelona: qué hacer primero (2026)',
+      metaDescription: '¿Buscas un club cannábico cerca del aeropuerto de Barcelona? En El Prat no hay ninguno. Cómo llegar a la ciudad, encontrar un club cerca de tu alojamiento y evitar estafas.',
+      content: `[!INFO] Respuesta corta
+En el aeropuerto de Barcelona no hay ningún club cannábico y SCM no lista ninguno junto a él. Los clubs son asociaciones privadas en la ciudad. Ve primero a tu alojamiento y después usa el mapa de clubs para encontrar uno cerca. Nunca lleves cannabis por un aeropuerto e ignora a quien te lo ofrezca al llegar.
+
+La búsqueda "club cannábico cerca del aeropuerto de Barcelona" suele venir de un viajero cansado que quiere resolverlo rápido. Ese es justo el momento en que las malas ofertas parecen tentadoras. Ve despacio: nada de la visita a un club tiene que pasar en tu primera hora.
+
+## Paso 1: llega a la ciudad
+
+El aeropuerto de El Prat está a unos 15 km del centro. Las rutas habituales:
+
+- **Aerobús** desde las dos terminales hasta Plaça d'Espanya y Plaça de Catalunya
+- **Rodalies R2 Nord** desde la Terminal 2 hasta Barcelona Sants y Passeig de Gràcia
+- **Metro L9 Sud** desde las dos terminales, con transbordo al resto de la red
+- **Taxis oficiales** en las paradas señalizadas de cada terminal
+
+Consulta horarios y tarifas actuales en las webs de los operadores antes de viajar.
+
+## Paso 2: deja las maletas y descansa
+
+Un club no es una parada que se hace con la maleta. Muchos clubs piden a los nuevos socios que vayan en persona con su documento y sigan un proceso de admisión, que puede llevar tiempo o una segunda visita. Haz el check-in, come algo y planifica desde tu alojamiento.
+
+## Paso 3: encuentra un club cerca de tu alojamiento
+
+Abre [el mapa de clubs de Barcelona](/es/spain/barcelona/clubs) y usa [Cerca de mí](/es/spain/barcelona/clubs?near=1) cuando ya estés en tu alojamiento. Si llegas en Aerobús o en tren, estas zonas son un buen punto de partida:
+
+- [Clubs cerca de Plaça de Catalunya](/es/spain/barcelona/near/placa-catalunya)
+- [Clubs cerca de Passeig de Gràcia](/es/spain/barcelona/near/passeig-de-gracia)
+- [Clubs cerca de la estación de Sants](/es/spain/barcelona/near/sants-station)
+- [Clubs cerca de Plaça d'Espanya](/es/spain/barcelona/near/placa-espanya)
+
+¿Prefieres una lista corta? Empieza por [el ranking de clubs de Barcelona](/es/spain/barcelona/best-cannabis-clubs).
+
+## Paso 4: entiende cómo funciona hacerse socio
+
+Los clubs son asociaciones privadas sin ánimo de lucro. La mayoría admite adultos desde los 18 años, algunos solo desde los 21, y cada club decide si acepta a un nuevo socio. Lleva tu pasaporte o DNI. El proceso completo está en [cómo hacerse socio de un club cannábico en Barcelona](/es/spain/barcelona/guides/how-to-join-a-cannabis-club).
+
+## Qué evitar al llegar
+
+- personas en el aeropuerto, las estaciones o La Rambla que ofrecen "acceso a clubs" o cannabis
+- mensajes privados, "menús" por Telegram o WhatsApp y ofertas a domicilio
+- pagar por adelantado a cualquiera por una dirección o una invitación
+- llevar o consumir cannabis en la vía pública, que puede suponer una multa desde 601 €
+
+Más en [Estafas de cannabis en Barcelona](/es/editorial/scams-red-flags) y [¿Es legal la marihuana en Barcelona?](/es/editorial/is-weed-legal).
+
+## Preguntas frecuentes
+
+### ¿Hay un club cannábico en el aeropuerto de Barcelona?
+
+No. Dentro del aeropuerto de El Prat no hay ningún club y SCM no lista ninguno junto a él. Los clubs son asociaciones privadas en la ciudad, así que planifica la visita desde tu alojamiento.
+
+### ¿Cuál es la zona con clubs más cercana al aeropuerto?
+
+Las primeras paradas en la ciudad de las rutas principales son Plaça d'Espanya y Plaça de Catalunya (Aerobús) y Sants y Passeig de Gràcia (tren R2 Nord). SCM tiene una página para cada zona, con tiempos a pie hasta los clubs cercanos.
+
+### ¿Puedo ir a un club directamente desde el aeropuerto?
+
+Mejor no. Muchos clubs piden que vayas en persona con tu documento y sigas un proceso de admisión, y la entrada nunca está garantizada. Deja primero las maletas y revisa los datos de acceso del propio club.
+
+### ¿Puedo llevar cannabis en el avión a Barcelona o desde Barcelona?
+
+No. No lleves cannabis por un aeropuerto ni a través de fronteras. La tenencia en lugares públicos es una infracción administrativa en España, y las normas de otros países pueden ser mucho más estrictas.
+
+### Alguien en el aeropuerto me ofreció acceso a un club. ¿Es normal?
+
+No. Los clubs serios no usan captadores ni cobran a desconocidos por presentarlos. Aléjate y usa el mapa.`,
+      tags: ['Llegada', 'Aeropuerto', 'Barcelona', 'Guía para turistas'],
+    },
+    'how-scm-ranks-cannabis-clubs': {
+      title: 'Cómo clasifica SCM los clubs cannábicos de Barcelona: la Puntuación SCM explicada',
+      excerpt: 'Cinco categorías, 100 puntos, el mismo método para todos los clubs y ninguna posición de pago. Esto es exactamente lo que mide la Puntuación SCM y lo que no.',
+      metaTitle: 'Cómo clasifica SCM los clubs cannábicos: la Puntuación SCM (2026)',
+      metaDescription: 'Cómo clasifica la Puntuación SCM los clubs cannábicos de Barcelona: cinco categorías sobre 100, señal de Google, reputación, instalaciones, comunidad y acceso, la selección verificada y por qué ningún club puede pagar por su posición.',
+      content: `[!INFO] Respuesta corta
+Cada club del índice de Barcelona de SCM se puntúa sobre 100 con un único método publicado: señal de Google (40), reputación (25), instalaciones (15), comunidad (10) y acceso (10). Un club, la selección verificada SCM, aparece primero porque es el perfil que SCM ha comprobado con más detalle. Ningún club puede pagar por aparecer, por su posición ni por su puntuación.
+
+Un ranking solo sirve si sabes qué mide. Esta página explica en palabras sencillas la Puntuación SCM que hay detrás de [el ranking de clubs cannábicos de Barcelona](/es/spain/barcelona/best-cannabis-clubs).
+
+## Las cinco categorías
+
+| Categoría | Puntos | Qué mira |
+|---|---|---|
+| Señal de Google | 40 | La valoración del club en Google y su número de reseñas |
+| Reputación | 25 | Rankings editoriales, eventos del sector, fuentes independientes |
+| Instalaciones | 15 | Espacio y diseño, según información pública |
+| Comunidad | 10 | Eventos y comunidad de socios |
+| Acceso | 10 | Ubicación, idiomas y lo realista que es hacerse socio para un adulto nuevo |
+
+## Cómo funciona la señal de Google
+
+La señal de Google es la categoría más grande porque refleja miles de visitas reales. De sus 40 puntos, el 45 % viene de la valoración y el 55 % del volumen de reseñas. El volumen se mide en escala logarítmica, para que un club con miles de reseñas no eclipse a un buen club con unos cientos.
+
+Las valoraciones y el número de reseñas se comprobaron por última vez en noviembre de 2026. El índice se actualiza con regularidad, así que las posiciones pueden cambiar.
+
+## Qué significa (y qué no) una puntuación baja
+
+Los clubs con poca información publicada puntúan menos en reputación e instalaciones. Eso refleja un hueco en los datos públicos, no un juicio contra el club. Un club que todavía no tiene puntuación sigue apareciendo en [el mapa de clubs](/es/spain/barcelona/clubs).
+
+La Puntuación SCM no valora cannabis, precios ni menús. SCM no publica nada de eso.
+
+## La selección verificada SCM
+
+Un club lleva el sello SCM Verified. En ese club SCM ha comprobado cuatro cosas: el registro de la asociación, los estatutos y normas internas, el local y cómo se incorpora a los nuevos socios. Aparece primero porque es el perfil que hemos comprobado con más detalle, no por su puntuación.
+
+Verificado es una señal de confianza, no una garantía legal ni una promesa de entrada. Cada club decide a quién admite. Más información en [cómo verifica SCM los clubs](/es/verification).
+
+## Sin rankings de pago
+
+Los clubs no pueden pagar por aparecer, por su posición ni por su puntuación. Todos se puntúan con el mismo método. Si ves algo incorrecto en un perfil, usa el enlace de corrección de la página de ese club.
+
+## Cómo usar el ranking
+
+- Empieza por [el ranking](/es/spain/barcelona/best-cannabis-clubs) y filtra por zona o ambiente
+- Revisa la edad mínima, los idiomas y los datos de acceso de cada club
+- Compara clubs cerca de donde te alojas: [Sagrada Família](/es/spain/barcelona/near/sagrada-familia), [Plaça de Catalunya](/es/spain/barcelona/near/placa-catalunya), [Sant Antoni](/es/spain/barcelona/clubs/sant-antoni), [El Raval](/es/spain/barcelona/clubs/el-raval)
+- Antes de ir, lee [cómo hacerse socio de un club cannábico en Barcelona](/es/spain/barcelona/guides/how-to-join-a-cannabis-club) y [tu primera vez en un club de Barcelona](/es/editorial/first-time-barcelona-cannabis-club)
+
+## Preguntas frecuentes
+
+### ¿Qué es la Puntuación SCM?
+
+Una puntuación sobre 100 que SCM da a cada club de su índice de Barcelona, con cinco categorías: señal de Google (40 puntos), reputación (25), instalaciones (15), comunidad (10) y acceso (10).
+
+### ¿Puede un club pagar para subir en el ranking de SCM?
+
+No. Los clubs no pueden pagar por aparecer, por su posición ni por su puntuación. Todos se puntúan con el mismo método publicado.
+
+### ¿Por qué la selección verificada SCM aparece primero?
+
+Porque es el club que SCM ha comprobado con más detalle: registro de la asociación, normas internas, local e incorporación de socios. Aparece primero por eso, no por su puntuación.
+
+### ¿Una Puntuación SCM alta significa que me dejarán entrar?
+
+No. La puntuación ayuda a comparar clubs, pero cada club tiene su propio proceso de admisión. La entrada nunca está garantizada y muchos clubs solo admiten adultos desde los 18 o los 21 años.
+
+### ¿Cada cuánto se actualiza el ranking?
+
+Las valoraciones y el número de reseñas de Google se comprobaron por última vez en noviembre de 2026, y el índice se actualiza con regularidad, así que las posiciones pueden cambiar.`,
+      tags: ['Puntuación SCM', 'Rankings', 'Barcelona', 'Metodología'],
+    },
   },
   fr: {
     'barcelona-vs-amsterdam-cannabis': {
@@ -670,7 +850,8 @@ L ecart entre attente et realite est l endroit ou naissent les arnaques et les m
 - Lire [Spain's Cannabis Laws](/en/editorial/spain-cannabis-laws-tourists)
 - Utiliser [the directory](/en/spain/barcelona/clubs) avant le voyage`,
       tags: ['Culture', 'Barcelone', 'Amsterdam'],
-    },
+    },
+
     'cannabis-social-club-history-spain': {
       title: 'Comment les clubs sociaux de cannabis ont commence en Espagne',
       excerpt: 'Une chronologie pratique sur l evolution des associations de cannabis vers le modele de club actuel.',
@@ -702,7 +883,9 @@ Cette histoire est aussi legale. Les clubs ont toujours evolue dans un cadre sen
 
 Pour la version pratique, lire [What Cannabis Social Clubs in Spain Actually Are](/en/editorial/what-are-cannabis-social-clubs-spain).`,
       tags: ['Culture', 'Histoire', 'Espagne'],
-    },
+    },
+
+
     'what-are-cannabis-social-clubs-spain': {
       title: 'Ce que sont vraiment les clubs sociaux de cannabis en Espagne et pourquoi cela compte pour votre voyage',
       excerpt: 'Les CSC en Espagne ne sont ni des coffeeshops ni des dispensaires. Ce guide explique ce qu ils sont vraiment et pourquoi cette difference change tout.',
@@ -1266,7 +1449,8 @@ Die Lucke zwischen Erwartung und Realitat ist genau der Raum, in dem Betrug und 
 - [Spain's Cannabis Laws](/en/editorial/spain-cannabis-laws-tourists) lesen
 - vor der Reise [the directory](/en/spain/barcelona/clubs) nutzen`,
       tags: ['Kultur', 'Barcelona', 'Amsterdam'],
-    },
+    },
+
     'cannabis-social-club-history-spain': {
       title: 'Wie Cannabis Social Clubs in Spanien entstanden sind',
       excerpt: 'Eine praktische Einordnung dazu, wie private Cannabis-Vereine zum heutigen Club-Modell wurden.',
@@ -1298,7 +1482,9 @@ Die Geschichte ist nicht nur kulturell, sondern auch rechtlich. Clubs bewegen si
 
 Fur die heutige Besucherperspektive lies [What Cannabis Social Clubs in Spain Actually Are](/en/editorial/what-are-cannabis-social-clubs-spain).`,
       tags: ['Kultur', 'Geschichte', 'Spanien'],
-    },
+    },
+
+
     'what-are-cannabis-social-clubs-spain': {
       title: 'Was Cannabis Social Clubs in Spanien wirklich sind und warum das fur deine Reise wichtig ist',
       excerpt: 'CSC in Spanien sind weder Coffeeshops noch Dispensaries. Dieser Guide erklart, was sie wirklich sind und warum diese Unterscheidung entscheidend ist.',

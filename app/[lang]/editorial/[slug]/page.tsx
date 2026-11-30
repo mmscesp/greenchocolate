@@ -7,6 +7,8 @@ import { getArticleCardImage } from '@/lib/image-fallbacks';
 import { getArticleCategoryPath } from '@/lib/article-taxonomy';
 import { isLocale } from '@/lib/i18n-config';
 import { getArticleAvailableLocales } from '@/lib/article-localization';
+import { extractArticleFaq } from '@/lib/article-faq';
+import { buildFaqPageJsonLd } from '@/lib/directory/scm-score';
 import { toSchemaImageUrl } from '@/lib/structured-data';
 import { buildAvailableLanguageAlternates, buildNoIndexFollowMetadata, toAbsoluteUrl } from '@/lib/seo';
 
@@ -160,10 +162,15 @@ export default async function EditorialArticlePage({ params }: ArticlePageProps)
     ],
   };
 
+  // FAQPage only when the article has a visible "## FAQ" section (text matches what readers see).
+  const articleFaq = extractArticleFaq(article.content);
+  const faqJsonLd = articleFaq.length >= 2 ? buildFaqPageJsonLd(articleFaq) : null;
+
   return (
     <>
       <JsonLd data={jsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
+      {faqJsonLd ? <JsonLd data={faqJsonLd} /> : null}
       <ArticleContent article={article} relatedArticles={relatedArticles} />
     </>
   );

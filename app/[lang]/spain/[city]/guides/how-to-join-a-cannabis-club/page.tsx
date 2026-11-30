@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, BookOpen, CalendarCheck, CheckCircle2, IdCard, XCircle } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CheckCircle2, IdCard, XCircle } from 'lucide-react';
 import guideCopy from '@/data/guides/how-to-join-a-cannabis-club.json';
 import { JsonLd } from '@/components/JsonLd';
 import { FaqSection } from '@/components/directory/FaqSection';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { HubLinkChips } from '@/components/directory/HubPage';
 import { PageHeader, ds } from '@/components/directory/ui';
 import { cn } from '@/lib/utils';
@@ -138,7 +139,7 @@ export default async function HowToJoinGuidePage({ params }: PageProps) {
   };
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: t('nav.home'), path: `/${lang}` },
-    { name: 'Barcelona', path: `/${lang}/spain/barcelona` },
+    { name: 'Barcelona', path: `/${lang}/spain/barcelona/clubs` },
     { name: t('seo.guide.breadcrumb_guides'), path: `/${lang}/spain/barcelona/guides` },
     { name: t('seo.guide.breadcrumb'), path },
   ]);
@@ -154,7 +155,7 @@ export default async function HowToJoinGuidePage({ params }: PageProps) {
         <PageHeader
           breadcrumbs={[
             { name: t('nav.home'), href: `/${lang}` },
-            { name: 'Barcelona', href: `/${lang}/spain/barcelona` },
+            { name: 'Barcelona', href: `/${lang}/spain/barcelona/clubs` },
             { name: t('seo.guide.breadcrumb_guides'), href: `/${lang}/spain/barcelona/guides` },
             { name: t('seo.guide.breadcrumb') },
           ]}
@@ -308,24 +309,7 @@ export default async function HowToJoinGuidePage({ params }: PageProps) {
           <FaqSection title={t('seo.guide.faq_heading')} items={faq} openFirst={false} />
 
           {/* Further reading: the editorial donors stay live and are linked, not replaced */}
-          <section aria-labelledby="guide-reading" className="border-t border-white/10 pt-8">
-            <h2 id="guide-reading" className="text-[15px] font-semibold text-white">
-              {t('seo.guide.reading_heading')}
-            </h2>
-            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {copy.links.map((link) => (
-                <li key={link.slug}>
-                  <Link
-                    href={`/${lang}/editorial/${link.slug}`}
-                    className={cn(ds.cardInteractive, 'flex min-h-[3rem] items-center gap-3 px-4 text-sm font-medium text-zinc-200 hover:text-white')}
-                  >
-                    <BookOpen className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+          <RelatedGuides lang={lang} context={{ kind: 'guide' }} maxColumns={2} className="border-t border-white/10 pt-8" />
         </div>
       </main>
     </>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useLanguage } from '@/hooks/useLanguage';
 import { getCityImage } from '@/lib/image-fallbacks';
+import { getCityLandingPath } from '@/lib/seo-policy';
 
 const CITIES = [
   {
@@ -41,7 +42,7 @@ export default function CitySelectorSection() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {CITIES.map((city) => (
             city.active ? (
-              <Link key={city.slug} href={`/${language}/spain/${city.slug}`} className="group relative block overflow-hidden rounded-xl aspect-[4/3]">
+              <Link key={city.slug} href={`/${language}${getCityLandingPath(city.slug)}`} className="group relative block overflow-hidden rounded-xl aspect-[4/3]">
                 <Image
                   src={getCityImage(city.slug)}
                   alt={t(city.nameKey)}

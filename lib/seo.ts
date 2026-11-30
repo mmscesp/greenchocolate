@@ -250,7 +250,7 @@ export function buildSiteNavigationJsonLd(locale: Locale) {
   const navItems = [
     { name: 'Safety Kit', path: `/${locale}/safety-kit` },
     { name: 'Barcelona Directory', path: `/${locale}/spain/barcelona/clubs` },
-    { name: 'Barcelona Guide', path: `/${locale}/spain/barcelona` },
+    { name: 'Best Clubs in Barcelona', path: `/${locale}/spain/barcelona/best-cannabis-clubs` },
     { name: 'Legal Guides', path: `/${locale}/editorial/legal` },
     { name: 'Verification Standard', path: `/${locale}/verification` },
     { name: 'Editorial Guides', path: `/${locale}/editorial` },

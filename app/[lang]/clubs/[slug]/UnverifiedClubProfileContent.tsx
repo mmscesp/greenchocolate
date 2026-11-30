@@ -1,25 +1,40 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { Clock, Globe, IdCard, Languages, Landmark, MapPin, Navigation, TrainFront } from 'lucide-react';
-import { ClubGallery } from '@/components/directory/ClubGallery';
-import { ClubLogo } from '@/components/directory/ClubLogo';
-import DirectoryMap, { type DirectoryMapPin } from '@/components/directory/DirectoryMap';
+import { Clock, IdCard, Languages, MapPin, TrainFront } from 'lucide-react';
+import ClubCover from '@/components/directory/club-profile/ClubCover';
+import {
+  AboutSection,
+  ActionStack,
+  BeforeYouGo,
+  CoverIdentity,
+  ExploreArea,
+  GettingThere,
+  GlanceGrid,
+  GlanceTile,
+  HoursValue,
+  LogoCover,
+  MetroLine,
+  MobileActionBar,
+  NearbyClubsRail,
+  ScorePill,
+  type BeforeYouGoCopy,
+  type OpeningHoursView,
+} from '@/components/directory/club-profile/ProfileParts';
 import { FaqSection } from '@/components/directory/FaqSection';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { ScmScoreBars } from '@/components/directory/ScmScore';
 import { TagChip } from '@/components/directory/TagIcon';
-import { Breadcrumbs, ClubMeta, ClubRowCard, Disclosure, TrustMark, ds, type MetaItem } from '@/components/directory/ui';
+import { Breadcrumbs } from '@/components/directory/ui';
 import type { Club } from '@/lib/types';
+import type { GeoCoordinate } from '@/lib/club-map';
 import type { ClubImageMediaItem, ClubMediaItem } from '@/lib/club-media';
-import type { NearbyClub, NearestMetro } from '@/lib/directory/directory-data';
-import type { WeekDay } from '@/lib/directory/opening-hours';
+import type { NearestMetro } from '@/lib/directory/directory-data';
+import type { NearbyClubCard } from '@/lib/directory/nearby-photos';
 import { SCM_SCORE_MAX, type FaqItem, type ScmScoreBreakdown } from '@/lib/directory/scm-score';
 import type { ResolvedTag } from '@/lib/directory/tags';
 import { formatCount, formatRating, type DirectoryTranslator } from '@/lib/directory/translate';
-import { formatDistance, MAX_WALKING_MINUTES } from '@/lib/geo/distance';
 import type { NearbyLandmark } from '@/lib/geo/barcelona-landmarks';
 import { sanitizePublicClubCopy, sanitizePublicLocationText } from '@/lib/public-club-safety';
 import { toAbsoluteHttpUrl } from '@/lib/url';
-import { ArrowRight, ChevronDown, Instagram, PhoneIcon, Shield } from '@/lib/icons';
 import { cn } from '@/lib/utils';
 
 /** Everything the public-listing profile renders beyond the base `Club` (computed in page.tsx). */
@@ -27,14 +42,14 @@ export interface PublicListingDetails {
   cityName: string;
   citySlug: string;
   rankedPageHref: string;
-  /** First vetted ClubPhoto (hero first); null -> branded logo header. */
+  /** First vetted ClubPhoto (hero first); null -> logo-led header. */
   heroImage: string | null;
   /** Vetted ClubPhoto rows only. */
   photos: ClubImageMediaItem[];
   logoUrl: string | null;
   tags: ResolvedTag[];
   nearestMetro: NearestMetro | null;
-  openingHours: { today: WeekDay; days: Array<{ day: WeekDay; label: string; hours: string | null }> } | null;
+  openingHours: OpeningHoursView | null;
   directionsUrl: string | null;
   shortDescription: string | null;
   description: string | null;
@@ -49,11 +64,12 @@ export interface PublicListingDetails {
   googleReviewCount: number | null;
   checkedDate: string | null;
   score: { rank: number; score: number; breakdown: ScmScoreBreakdown | null } | null;
-  mapPins: DirectoryMapPin[];
-  nearby: NearbyClub[];
+  /** Public map point (null -> no map). */
+  point: GeoCoordinate | null;
+  nearby: NearbyClubCard[];
   landmarks: NearbyLandmark[];
   /** Neighbourhood + landmark hubs that list this club. */
-  exploreLinks: Array<{ href: string; label: string }>;
+  exploreLinks: Array<{ kind: 'area' | 'landmark'; href: string; label: string }>;
   /** How-to-join guide (Barcelona only). */
   guideHref: string | null;
   /** Other public clubs whose name starts with the same distinctive word (Kush, Jungle, …). */
@@ -69,19 +85,6 @@ interface UnverifiedClubProfileContentProps {
 }
 
 type SupportedLocale = 'en' | 'es' | 'fr' | 'de';
-
-/** Copy for the collapsed "Before you go" block (kept from the previous long-form sections). */
-interface BeforeYouGoCopy {
-  pendingReview: string;
-  safetyAndLegalContextTitle: string;
-  safetyAndLegalContextBody: string;
-  startSafelyBody: string;
-  openSafetyKit: string;
-  barcelonaGuide: string;
-  howScmVerifies: string;
-  requestCorrectionBody: string;
-  correctThisListing: string;
-}
 
 const copy: Record<SupportedLocale, BeforeYouGoCopy> = {
   en: {
@@ -148,196 +151,108 @@ function toInstagram(value: unknown): { handle: string; url: string } | null {
   return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? { handle: `@${handle}`, url: `https://www.instagram.com/${handle}` } : null;
 }
 
-const ABOUT_VISIBLE_WORDS = 70;
-const MAX_CHIPS = 4;
-const MAX_NEARBY = 4;
+const MAX_NEARBY = 6;
 const MAX_LANDMARKS = 2;
 
-/** Splits copy into a visible lead (≤ 70 words, ends on a sentence when possible) and the rest. */
-function splitAbout(text: string): { lead: string; rest: string | null } {
-  const words = text.trim().split(/\s+/);
-  if (words.length <= ABOUT_VISIBLE_WORDS + 10) return { lead: text.trim(), rest: null };
-  const head = words.slice(0, ABOUT_VISIBLE_WORDS).join(' ');
-  const sentenceEnd = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
-  const cut = sentenceEnd > head.length * 0.45 ? sentenceEnd + 1 : head.length;
-  return { lead: text.trim().slice(0, cut).trim(), rest: text.trim().slice(cut).trim() || null };
-}
-
-const sectionTitle = 'font-serif text-xl font-bold leading-tight text-white sm:text-2xl';
-const actionBase =
-  'inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-bg-base';
-
-function MetroLine({ line }: { line: string }) {
-  return (
-    <span className="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-md bg-white/10 px-1 text-[11px] font-bold text-white">
-      {line}
-    </span>
-  );
-}
-
-/** Quick fact: small icon + label, one value line. Same tile anatomy everywhere on the page; 2x2 on phones. */
-function FactTile({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 sm:p-4">
-      <h3 className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-        <span className="shrink-0 text-brand [&>svg]:h-3.5 [&>svg]:w-3.5">{icon}</span>
-        <span className="truncate">{label}</span>
-      </h3>
-      <div className="mt-1.5 text-[15px] font-medium leading-5 text-white">{children}</div>
-    </div>
-  );
-}
-
 export default function UnverifiedClubProfileContent({ club, lang, details, t }: UnverifiedClubProfileContentProps) {
-  const locale = resolveLocale(lang);
-  const c = copy[locale];
+  const c = copy[resolveLocale(lang)];
+  const name = club.name;
   const safeNeighborhood = sanitizePublicLocationText(club.neighborhood);
   const safeDistrict = sanitizePublicLocationText(club.district);
   const cityName = details.cityName || 'Barcelona';
   const areaLabel = [safeNeighborhood, safeDistrict && safeDistrict !== safeNeighborhood ? safeDistrict : null].filter(Boolean).join(', ');
-  const name = club.name;
   const tagline = details.shortDescription ? sanitizePublicClubCopy(details.shortDescription, safeNeighborhood ?? cityName) : null;
   const aboutText = details.description ? sanitizePublicClubCopy(details.description, safeNeighborhood ?? cityName) : null;
   const statusLine = details.checkedDate
     ? `${t('directory.status.public_listing')} · ${t('directory.status.last_checked', { date: details.checkedDate })}`
     : `${t('directory.status.public_listing')} · ${c.pendingReview}`;
-  const websiteUrl = club.website ? toAbsoluteHttpUrl(club.website) : undefined;
-  const instagram = toInstagram(club.socialMedia?.instagram);
-  const phoneHref = details.telephone ? `tel:${details.telephone.replace(/[^\d+]/g, '')}` : null;
-  const hasGoogleRating = Boolean(details.googleRating && details.googleReviewCount);
-  const heroPhoto = details.heroImage ? details.photos.find((photo) => photo.src === details.heroImage) ?? null : null;
-  const galleryStart = heroPhoto ? 1 : 0;
-  const todayHours = details.openingHours?.days.find((entry) => entry.day === details.openingHours?.today) ?? null;
+  const actions = {
+    instagram: toInstagram(club.socialMedia?.instagram),
+    websiteUrl: (club.website ? toAbsoluteHttpUrl(club.website) : null) ?? null,
+    directionsUrl: details.directionsUrl,
+  };
+  const hasActions = Boolean(actions.instagram || actions.websiteUrl || actions.directionsUrl);
+  const phone = details.telephone ? { label: details.telephone, href: `tel:${details.telephone.replace(/[^\d+]/g, '')}` } : null;
   const minAge = details.minAge ?? 18;
-  const chips = [...details.tags].sort((a, b) => Number(b.kind === 'vibe') - Number(a.kind === 'vibe')).slice(0, MAX_CHIPS);
+  const tags = [...details.tags].sort((a, b) => Number(b.kind === 'vibe') - Number(a.kind === 'vibe'));
   const nearby = details.nearby.slice(0, MAX_NEARBY);
-  const shownPinIds = new Set([club.id, ...nearby.map((entry) => entry.id)]);
-  const mapPins = details.mapPins.filter((pin) => shownPinIds.has(pin.id));
   const landmarks = details.landmarks.slice(0, MAX_LANDMARKS);
-  const moreLink = details.exploreLinks[0] ?? null;
-  const scoreLabel = details.score ? `${t('directory.score.title')}: ${details.score.score}/${SCM_SCORE_MAX}` : null;
+  const areaLink = details.exploreLinks.find((link) => link.kind === 'area') ?? null;
+  const landmarkLink = details.exploreLinks.find((link) => link.kind === 'landmark') ?? null;
+  const exploreLinks = [areaLink, landmarkLink].filter((link): link is NonNullable<typeof link> => Boolean(link));
+  const rankLabel = details.score ? t('directory.club.rank_in_city', { rank: details.score.rank, city: cityName }) : null;
+  const scoreLabel = details.score ? `${t('directory.score.title')}: ${details.score.score}/${SCM_SCORE_MAX}` : '';
 
-  const metaItems: MetaItem[] = [{ kind: 'area', text: [safeNeighborhood, cityName].filter(Boolean).join(', ') }];
-  if (hasGoogleRating && details.googleRating && details.googleReviewCount) {
-    const rating = formatRating(details.googleRating, lang);
-    const count = formatCount(details.googleReviewCount, lang);
-    metaItems.push({
-      kind: 'rating',
-      rating,
-      count,
-      label: t('directory.card.google_aria', { rating, count }),
-    });
-  }
+  const rating =
+    details.googleRating && details.googleReviewCount
+      ? (() => {
+          const value = formatRating(details.googleRating, lang);
+          const count = formatCount(details.googleReviewCount, lang);
+          return { value, count, label: t('directory.card.google_aria', { rating: value, count }) };
+        })()
+      : null;
+
+  const identity = (
+    <CoverIdentity
+      name={name}
+      logoUrl={details.logoUrl}
+      area={[safeNeighborhood, cityName].filter(Boolean).join(', ')}
+      rating={rating}
+      tagline={tagline}
+      logoSize={details.photos.length > 0 ? 'md' : 'lg'}
+    />
+  );
+  const scorePill =
+    details.score && rankLabel ? (
+      <ScorePill score={details.score.score} rankLabel={rankLabel} scoreLabel={scoreLabel} href={details.rankedPageHref} />
+    ) : null;
+
+  const glanceCount = 3 + (details.languages.length > 0 ? 1 : 0);
 
   return (
-    <main className="min-h-screen bg-bg-base pb-20 text-white">
-      {/* ── Above the fold: logo, name, area + rating, tagline, score, actions, facts, join line ── */}
-      <header className="relative mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28 lg:px-8">
+    <main className="min-h-screen bg-bg-base pb-28 text-white lg:pb-20">
+      <header className="mx-auto max-w-6xl px-4 pt-20 sm:px-6 sm:pt-24 lg:px-8">
         <Breadcrumbs
-          className="mb-4"
+          className="mb-3 sm:mb-4"
           items={[
-            { name: cityName, href: `/${lang}/spain/${details.citySlug}` },
-            { name: t('clubs.title'), href: `/${lang}/spain/${details.citySlug}/clubs` },
+            { name: cityName, href: `/${lang}/spain/${details.citySlug}/clubs` },
+            ...(areaLink && safeNeighborhood ? [{ name: safeNeighborhood, href: areaLink.href }] : []),
             { name },
           ]}
         />
-
-        {heroPhoto ? (
-          <div className="relative -mx-4 aspect-[16/9] overflow-hidden bg-bg-surface sm:mx-0 sm:aspect-[21/8] sm:rounded-2xl sm:border sm:border-white/[0.08]">
-            <Image src={heroPhoto.src} alt={heroPhoto.alt} fill priority sizes="(min-width: 1152px) 1104px, 100vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-bg-base/70 via-transparent to-transparent" />
-          </div>
-        ) : null}
-
-        <div className={cn('relative flex items-start gap-4 sm:gap-5', heroPhoto ? '-mt-10 sm:-mt-12 sm:px-5' : 'mt-2')}>
-          <ClubLogo
-            name={name}
-            logoUrl={details.logoUrl}
-            size={88}
-            priority
-            className={cn('rounded-2xl', heroPhoto && 'shadow-[0_14px_40px_rgba(0,0,0,0.55)] ring-4 ring-bg-base')}
+        {details.photos.length > 0 ? (
+          <ClubCover
+            photos={details.photos.map((photo) => ({ src: photo.src, alt: photo.alt }))}
+            overlay={identity}
+            topLeft={scorePill}
+            labels={{
+              showAll: t('directory.club.show_all_photos'),
+              close: t('directory.club.close'),
+              previous: t('directory.club.previous_photo'),
+              next: t('directory.club.next_photo'),
+              counter: t('directory.club.photo_counter'),
+            }}
           />
-          <div className={cn('min-w-0 flex-1', heroPhoto && 'pt-11 sm:pt-14')}>
-            <h1 className="font-serif text-[1.75rem] font-bold leading-[1.1] tracking-[-0.01em] text-white sm:text-[2.5rem]">{name}</h1>
-            <ClubMeta items={metaItems} className="mt-2 flex-wrap gap-y-1" />
-          </div>
-        </div>
+        ) : (
+          <LogoCover
+            idPrefix="cover-map"
+            center={details.point}
+            dots={nearby.map((entry) => entry.mapPoint)}
+            overlay={identity}
+            topLeft={scorePill}
+          />
+        )}
+      </header>
 
-        {tagline ? (
-          <p className="mt-4 text-[15px] leading-6 text-zinc-300 sm:text-base" title={tagline}>
-            {tagline}
-          </p>
-        ) : null}
-
-        {details.score ? (
-          <details className="group mt-3 max-w-md">
-            <summary
-              aria-label={`${scoreLabel}, ${t('directory.club.rank_in_city', { rank: details.score.rank, city: cityName })}`}
-              className="inline-flex min-h-[2.75rem] cursor-pointer list-none items-center gap-2.5 rounded-full pr-2 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden"
-            >
-              <TrustMark score={details.score.score} verifiedLabel="" scoreLabel={() => scoreLabel ?? ''} size={36} />
-              {t('directory.club.rank_in_city', { rank: details.score.rank, city: cityName })}
-              <ChevronDown className="h-4 w-4 text-zinc-400 transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className={cn(ds.card, 'mt-2 p-4')}>
-              {details.score.breakdown ? <ScmScoreBars breakdown={details.score.breakdown} t={t} /> : null}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-white/[0.08] pt-2 text-xs">
-                <Link href={details.rankedPageHref} className={cn(ds.textLink, 'text-xs')}>
-                  {t('directory.ranked.teaser_cta')}
-                </Link>
-                <Link href={`${details.rankedPageHref}#methodology`} className="inline-flex min-h-[2.5rem] items-center text-zinc-400 hover:text-white">
-                  {t('directory.score.methodology_link')}
-                </Link>
-              </div>
-            </div>
-          </details>
-        ) : null}
-
-        {/* Actions: Instagram first (how clubs answer), then website + directions */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          {instagram ? (
-            <a
-              href={instagram.url}
-              target="_blank"
-              rel="nofollow noopener noreferrer"
-              className={cn(actionBase, 'col-span-2 bg-brand text-black hover:bg-brand-light')}
-            >
-              <Instagram className="h-5 w-5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{instagram.handle}</span>
-            </a>
-          ) : null}
-          {websiteUrl ? (
-            <a
-              href={websiteUrl}
-              target="_blank"
-              rel="nofollow noopener noreferrer"
-              className={cn(actionBase, 'border border-white/[0.14] bg-white/[0.04] text-white hover:border-white/30', !details.directionsUrl && 'col-span-2')}
-            >
-              <Globe className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              {t('directory.club.website')}
-            </a>
-          ) : null}
-          {details.directionsUrl ? (
-            <a
-              href={details.directionsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(actionBase, 'border border-white/[0.14] bg-white/[0.04] text-white hover:border-white/30', !websiteUrl && 'col-span-2')}
-            >
-              <Navigation className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              {t('directory.club.directions')}
-            </a>
-          ) : null}
-        </div>
-
-        {/* Quick facts */}
-        <section aria-labelledby="facts-heading" className="mt-6">
-          <h2 id="facts-heading" className="sr-only">
-            {t('directory.facts.title')}
+      <div className="mx-auto mt-8 grid max-w-6xl gap-10 px-4 sm:mt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-12 lg:gap-y-14 lg:px-8">
+        {/* ── At a glance ─────────────────────────────────────── */}
+        <section aria-labelledby="glance-heading" className="min-w-0 lg:col-start-1 lg:row-start-1">
+          <h2 id="glance-heading" className="sr-only">
+            {t('directory.club.glance_title')}
           </h2>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 [&>*:last-child:nth-child(odd)]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-1">
-            <FactTile
-              icon={details.nearestMetro ? <TrainFront className="h-4 w-4" /> : <MapPin className="h-4 w-4" />}
+          <GlanceGrid count={glanceCount}>
+            <GlanceTile
+              icon={details.nearestMetro ? <TrainFront /> : <MapPin />}
               label={details.nearestMetro ? t('directory.club.metro') : t('directory.facts.neighbourhood')}
             >
               {details.nearestMetro ? (
@@ -350,258 +265,134 @@ export default function UnverifiedClubProfileContent({ club, lang, details, t }:
               ) : (
                 areaLabel || cityName
               )}
-            </FactTile>
-
-            <FactTile icon={<Clock className="h-4 w-4" />} label={details.openingHours ? t('directory.club.hours_today') : t('directory.club.hours_title')}>
+            </GlanceTile>
+            <GlanceTile icon={<Clock />} label={details.openingHours ? t('directory.club.hours_today') : t('directory.club.hours_title')}>
               {details.openingHours ? (
-                <details className="group">
-                  <summary className="flex min-h-[1.5rem] cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden">
-                    <span className="tabular-nums">{todayHours?.hours ?? t('directory.club.hours_closed')}</span>
-                    <ChevronDown className="h-3.5 w-3.5 text-zinc-400 transition-transform group-open:rotate-180" aria-hidden="true" />
-                  </summary>
-                  <dl className="mt-2 space-y-0.5 text-[13px]">
-                    {details.openingHours.days.map((entry) => (
-                      <div key={entry.day} className={cn('flex justify-between gap-3', entry.day === details.openingHours?.today ? 'text-white' : 'text-zinc-400')}>
-                        <dt>{entry.label}</dt>
-                        <dd className="tabular-nums">{entry.hours ?? t('directory.club.hours_closed')}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </details>
+                <HoursValue hours={details.openingHours} t={t} />
               ) : (
-                <span className="text-zinc-300">{t('directory.club.hours_unknown')}</span>
+                <span className="text-[14px] font-medium text-zinc-300">{t('directory.club.hours_unknown')}</span>
               )}
-            </FactTile>
-
+            </GlanceTile>
             {details.languages.length > 0 ? (
-              <FactTile icon={<Languages className="h-4 w-4" />} label={t('directory.facts.languages')}>
+              <GlanceTile icon={<Languages />} label={t('directory.facts.languages')}>
                 {details.languages.join(', ')}
-              </FactTile>
+              </GlanceTile>
             ) : null}
-          </div>
-        </section>
-
-        {/* How to join: one line (generic rules) + the guide. */}
-        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-5 text-zinc-400">
-          <span className="inline-flex items-center gap-2">
-            <IdCard className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-            {t('directory.club.join_line', { age: minAge })}
-          </span>
-          {details.guideHref ? (
-            <Link href={details.guideHref} className="inline-flex min-h-[2.5rem] items-center gap-1 font-semibold text-brand hover:underline">
-              {t('directory.club.join_guide')}
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-          ) : null}
-        </p>
-      </header>
-
-      <div className="mx-auto max-w-6xl space-y-14 px-4 pt-10 sm:px-6 lg:px-8">
-        {/* ── Chips: max 4, vibes first ──────────────────────── */}
-        {chips.length > 0 ? (
-          <ul className="flex flex-wrap gap-2" aria-label={t('directory.facts.title')}>
-            {chips.map((tag) => (
-              <li key={`${tag.kind}-${tag.key}`}>
-                <TagChip tag={tag} className="min-h-[2.25rem] px-3 text-[13px]" />
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {/* ── Gallery (real photos only) ───────────────────────── */}
-        {details.photos.length > galleryStart ? (
-          <section aria-labelledby="gallery-heading">
-            <h2 id="gallery-heading" className="sr-only">
-              {t('directory.gallery.title')}
-            </h2>
-            <ClubGallery
-              photos={details.photos.map((photo) => ({ src: photo.src, alt: photo.alt }))}
-              startAt={galleryStart}
-              labels={{
-                showAll: t('directory.club.show_all_photos'),
-                close: t('directory.club.close'),
-                previous: t('directory.club.previous_photo'),
-                next: t('directory.club.next_photo'),
-                counter: t('directory.club.photo_counter'),
-              }}
-            />
-          </section>
-        ) : null}
-
-        {/* ── About ───────────────────────────────────────────── */}
-        {aboutText ? (
-          <section aria-labelledby="about-heading">
-            <h2 id="about-heading" className={sectionTitle}>
-              {t('directory.about.title', { name })}
-            </h2>
-            {(() => {
-              const { lead, rest } = splitAbout(aboutText);
-              return (
-                <>
-                  <p className="mt-3 max-w-2xl whitespace-pre-line text-[15px] leading-7 text-zinc-300">{lead}</p>
-                  {rest ? (
-                    <details className="group mt-1 max-w-2xl">
-                      <summary className={cn(ds.textLink, 'cursor-pointer list-none [&::-webkit-details-marker]:hidden')}>
-                        {t('directory.club.read_more')}
-                        <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
-                      </summary>
-                      <p className="mt-1 whitespace-pre-line text-[15px] leading-7 text-zinc-300">{rest}</p>
-                    </details>
-                  ) : null}
-                </>
-              );
-            })()}
-          </section>
-        ) : null}
-
-        {/* ── Location: address, map, two landmarks ───────────── */}
-        <section aria-labelledby="location-heading">
-          <h2 id="location-heading" className={sectionTitle}>
-            {t('directory.club.location_title')}
-          </h2>
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-zinc-300">
-            <span className="inline-flex items-center gap-2">
-              <MapPin className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-              {details.streetAddress ?? [areaLabel, cityName].filter(Boolean).join(', ')}
-            </span>
-            {details.telephone && phoneHref ? (
-              <a href={phoneHref} className="inline-flex min-h-[2.5rem] items-center gap-2 hover:text-brand">
-                <PhoneIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-                {details.telephone}
-              </a>
-            ) : null}
-          </div>
-
-          {mapPins.length > 0 ? (
-            <DirectoryMap
-              pins={mapPins}
-              focusClubId={club.id}
-              className="mt-4 min-h-[300px] sm:min-h-[400px]"
-              mapClassName="min-h-[300px] sm:min-h-[400px]"
-            />
-          ) : null}
-
-          {landmarks.length > 0 ? (
-            <ul className="mt-3 flex flex-wrap gap-2" aria-label={t('directory.landmarks.title')}>
-              {landmarks.map((landmark) => (
-                <li key={landmark.id} className="inline-flex h-10 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] px-3.5 text-sm text-zinc-300">
-                  <Landmark className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span className="font-medium text-white">{landmark.name}</span>
-                  <span className="text-zinc-400">
-                    {landmark.walkingMinutes <= MAX_WALKING_MINUTES
-                      ? t('directory.walk_minutes', { minutes: landmark.walkingMinutes })
-                      : formatDistance(landmark.distanceMeters, lang)}
-                  </span>
+            <GlanceTile icon={<IdCard />} label={t('directory.club.entry_title')}>
+              {t('directory.club.entry_value', { age: minAge })}
+              {details.guideHref ? (
+                <Link href={details.guideHref} className="mt-0.5 block text-[13px] font-semibold text-brand hover:underline">
+                  {t('directory.club.join_guide')}
+                </Link>
+              ) : null}
+            </GlanceTile>
+          </GlanceGrid>
+          {tags.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label={t('directory.facts.title')}>
+              {tags.map((tag) => (
+                <li key={`${tag.kind}-${tag.key}`}>
+                  <TagChip tag={tag} />
                 </li>
               ))}
             </ul>
           ) : null}
-
-          {details.nameCollisions.length > 0 ? (
-            <p className="mt-4 text-xs leading-5 text-zinc-400">
-              {t('seo.club.not_confused')}{' '}
-              {details.nameCollisions.map((other, index) => (
-                <span key={other.href}>
-                  {index > 0 ? ', ' : null}
-                  <Link href={other.href} className="font-medium text-zinc-300 underline-offset-2 hover:text-brand hover:underline">
-                    {other.name}
-                  </Link>
-                  {other.area ? ` (${other.area})` : null}
-                </span>
-              ))}
-              .
-            </p>
-          ) : null}
         </section>
 
-        {/* ── Nearby clubs: four cards + one way to see more ──── */}
-        {nearby.length > 0 ? (
-          <section aria-labelledby="nearby-heading">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-              <h2 id="nearby-heading" className={sectionTitle}>
-                {t('directory.club.nearby_short')}
-              </h2>
-              {moreLink ? (
-                <Link href={moreLink.href} className="inline-flex min-h-[2.5rem] items-center gap-1 text-sm font-semibold text-brand hover:underline">
-                  {moreLink.label}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        {/* ── Aside: actions (desktop) + SCM Score breakdown ──── */}
+        {hasActions || details.score?.breakdown ? (
+          <aside className={cn(details.score?.breakdown ? 'flex' : 'hidden lg:flex', 'min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start')}>
+            {hasActions ? (
+              <div className="hidden rounded-[1.75rem] border border-white/[0.08] bg-[#09111a] p-5 lg:block">
+                <ActionStack actions={actions} t={t} />
+                <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs leading-5 text-zinc-400">{statusLine}</p>
+              </div>
+            ) : null}
+            {details.score?.breakdown ? (
+              <section aria-labelledby="score-heading" className="rounded-[1.75rem] border border-white/[0.08] bg-[#09111a] p-5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 id="score-heading" className="text-[15px] font-semibold text-white">
+                    {t('directory.score.title')}
+                  </h2>
+                  <p className="font-serif text-2xl font-bold tabular-nums text-white">
+                    {details.score.score}
+                    <span className="font-sans text-sm font-semibold text-zinc-500">/{SCM_SCORE_MAX}</span>
+                  </p>
+                </div>
+                <ScmScoreBars breakdown={details.score.breakdown} t={t} className="mt-4" />
+                <Link
+                  href={`${details.rankedPageHref}#methodology`}
+                  className="mt-4 inline-flex min-h-[2.5rem] items-center text-[13px] font-semibold text-brand hover:underline"
+                >
+                  {t('directory.score.methodology_link')}
                 </Link>
-              ) : null}
-            </div>
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              {nearby.map((nearbyClub) => {
-                const walk =
-                  nearbyClub.walkingMinutes <= MAX_WALKING_MINUTES
-                    ? t('directory.walk_minutes', { minutes: nearbyClub.walkingMinutes })
-                    : formatDistance(nearbyClub.distanceMeters, lang);
-                const nearbyMeta: MetaItem[] = [{ kind: 'walk', text: walk, strong: true }];
-                if (nearbyClub.googleRating) {
-                  const rating = formatRating(nearbyClub.googleRating, lang);
-                  nearbyMeta.push({ kind: 'rating', rating, label: `Google ${rating}` });
-                }
-                const nearbyVerified = nearbyClub.isVerified || nearbyClub.verificationStatus === 'SCM_VERIFIED';
-                return (
-                  <li key={nearbyClub.id} className="min-w-0">
-                    <ClubRowCard
-                      href={`/${lang}/clubs/${nearbyClub.slug}`}
-                      name={nearbyClub.name}
-                      logoUrl={nearbyClub.logoUrl}
-                      rank={nearbyClub.scmRank}
-                      meta={nearbyMeta}
-                      tagline={sanitizePublicLocationText(nearbyClub.neighborhood)}
-                      score={nearbyVerified ? null : nearbyClub.scmScore}
-                      verified={nearbyVerified}
-                      size="sm"
-                      labels={{
-                        verified: t('directory.card.verified'),
-                        scoreAria: (score) => t('directory.card.score_aria', { score }),
-                      }}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+              </section>
+            ) : null}
+          </aside>
         ) : null}
 
-        {/* ── FAQ (collapsed; matches FAQPage JSON-LD) ─────────── */}
-        <FaqSection title={t('directory.faq.title')} items={details.faq} openFirst={false} className="max-w-3xl" />
-
-        {/* ── Before you go (collapsed long-form context) ─────── */}
-        <Disclosure
-          title={t('directory.club.before_title')}
-          summary={t('directory.club.before_summary')}
-          icon={<Shield className="h-5 w-5" aria-hidden="true" />}
-          className="max-w-3xl"
-        >
-          <div className="space-y-5 text-[15px] leading-7 text-zinc-400">
-            <div>
-              <h3 className="text-[15px] font-semibold text-zinc-200">{c.safetyAndLegalContextTitle}</h3>
-              <p className="mt-2">{c.safetyAndLegalContextBody}</p>
-            </div>
-            <p>{c.startSafelyBody}</p>
-            <div className="flex flex-wrap gap-2">
-              {[
-                { href: `/${lang}/safety-kit`, label: c.openSafetyKit },
-                { href: `/${lang}/spain/barcelona`, label: c.barcelonaGuide },
-                { href: `/${lang}/verification`, label: c.howScmVerifies },
-              ].map((item) => (
-                <Link key={item.href} href={item.href} className={cn(ds.chip, ds.chipIdle, 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand')}>
-                  {item.label}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              ))}
-            </div>
-            <p className="border-t border-white/[0.08] pt-4">
-              {c.requestCorrectionBody}{' '}
-              <Link href={`/${lang}/contact?category=listing-correction&club=${club.slug}`} className="font-semibold text-brand hover:underline">
-                {c.correctThisListing}
-              </Link>
-            </p>
-            <p className="text-xs text-zinc-400">{statusLine}</p>
-          </div>
-        </Disclosure>
+        {/* ── About + getting there ───────────────────────────── */}
+        <div className="min-w-0 space-y-14 lg:col-start-1 lg:row-start-2">
+          {aboutText ? <AboutSection title={t('directory.about.title', { name })} text={aboutText} t={t} /> : null}
+          <GettingThere
+            name={name}
+            lang={lang}
+            t={t}
+            center={details.point}
+            logoUrl={details.logoUrl}
+            landmarks={landmarks}
+            dots={nearby.map((entry) => entry.mapPoint)}
+            metro={details.nearestMetro}
+            address={details.streetAddress ?? [areaLabel, cityName].filter(Boolean).join(', ')}
+            phone={phone}
+            directionsUrl={details.directionsUrl}
+          />
+        </div>
       </div>
+
+      <div className="mx-auto mt-16 max-w-6xl space-y-16 px-4 sm:px-6 lg:px-8">
+        <NearbyClubsRail clubs={nearby} name={name} lang={lang} t={t} />
+
+        <ExploreArea
+          links={exploreLinks}
+          t={t}
+          footnote={
+            details.nameCollisions.length > 0 ? (
+              <>
+                {t('seo.club.not_confused')}{' '}
+                {details.nameCollisions.map((other, index) => (
+                  <span key={other.href}>
+                    {index > 0 ? ', ' : null}
+                    <Link href={other.href} className="font-medium text-zinc-300 underline-offset-2 hover:text-brand hover:underline">
+                      {other.name}
+                    </Link>
+                    {other.area ? ` (${other.area})` : null}
+                  </span>
+                ))}
+                .
+              </>
+            ) : null
+          }
+        />
+
+        <div className={cn('max-w-3xl space-y-10')}>
+          {/* FAQ (collapsed; matches FAQPage JSON-LD) */}
+          <FaqSection title={t('directory.faq.title')} items={details.faq} openFirst={false} />
+          <RelatedGuides lang={lang} context={{ kind: 'club' }} maxColumns={2} className="max-w-3xl" />
+          <BeforeYouGo
+            copy={c}
+            t={t}
+            links={[
+              { href: `/${lang}/safety-kit`, label: c.openSafetyKit },
+              { href: details.guideHref ?? `/${lang}/spain/${details.citySlug}/clubs`, label: c.barcelonaGuide },
+              { href: `/${lang}/verification`, label: c.howScmVerifies },
+            ]}
+            correctionHref={`/${lang}/contact?category=listing-correction&club=${club.slug}`}
+            statusLine={statusLine}
+          />
+        </div>
+      </div>
+
+      <MobileActionBar actions={actions} t={t} />
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { HubPage, type HubChip } from '@/components/directory/HubPage';
 import {
   buildRelatedHubLinks,
@@ -140,7 +141,7 @@ export default async function LandmarkHubPage({ params }: PageProps) {
   const path = `/${lang}${landmarkHubPath(config.slug)}`;
   const breadcrumbs = [
     { name: t('nav.home'), href: `/${lang}` },
-    { name: 'Barcelona', href: `/${lang}/spain/barcelona` },
+    { name: 'Barcelona', href: `/${lang}/spain/barcelona/clubs` },
     { name: t('seo.hub.breadcrumb_near'), href: `/${lang}${landmarkHubIndexPath()}` },
     { name: config.name[lang] },
   ];
@@ -183,6 +184,7 @@ export default async function LandmarkHubPage({ params }: PageProps) {
         aboutText={t('seo.hub.more_landmark', { reference })}
         guide={{ href: `/${lang}${howToJoinGuidePath()}`, label: t('seo.hub.guide_cta') }}
         related={buildRelatedHubLinks(index, lang, t, { landmark: config.slug })}
+        guides={<RelatedGuides lang={lang} context={{ kind: 'hub', hub: 'landmark', slug: config.slug }} maxColumns={2} />}
       />
     </>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Info } from 'lucide-react';
 import ClubDirectoryMapView from '@/components/clubs/ClubDirectoryMapView';
 import type { ClubMapPinMeta } from '@/components/clubs/ClubDirectoryMap';
@@ -10,6 +11,13 @@ import type { ClubCard as ClubCardType } from '@/app/actions/clubs';
 import { CollectionPageStructuredData } from '@/components/StructuredData';
 import { toAbsoluteUrl } from '@/lib/seo';
 import { DEFAULT_CITY_MAP_CENTER, type GeoCoordinate } from '@/lib/club-map';
+
+const BARCELONA_READING = [
+  { href: '/editorial/barcelona-club-reality-what-most-people-get-wrong', titleKey: 'city.barcelona.reading.reality.title' },
+  { href: '/editorial/barcelona-club-red-flags', titleKey: 'city.barcelona.reading.red_flags.title' },
+  { href: '/editorial/barcelona-membership-rules-2026', titleKey: 'city.barcelona.reading.membership.title' },
+  { href: '/editorial/why-barcelona-clubs-are-under-pressure-2026', titleKey: 'city.barcelona.reading.pressure.title' },
+] as const;
 
 interface ClubsPageClientProps {
   initialClubs: ClubCardType[];
@@ -94,6 +102,21 @@ export default function ClubsPageClient({
                   <p className="mt-1">{t('clubs.status_explainer.public.body')}</p>
                 </div>
                 {cityContext ? <p className="text-zinc-400">{t('city_clubs.lead').replaceAll('{{city}}', cityName)}</p> : null}
+                {/* Reading list moved here from the retired /spain/barcelona landing page (now a 308 to this directory). */}
+                {cityContext?.citySlug === 'barcelona' ? (
+                  <div>
+                    <h3 className="text-[15px] font-semibold text-white">{t('city.barcelona.reading.eyebrow')}</h3>
+                    <ul className="mt-2 space-y-1">
+                      {BARCELONA_READING.map((guide) => (
+                        <li key={guide.href}>
+                          <Link href={`/${language}${guide.href}`} prefetch={false} className="inline-flex min-h-[2.5rem] items-center text-brand underline-offset-4 hover:underline">
+                            {t(guide.titleKey)}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </div>
             </Disclosure>
           </>

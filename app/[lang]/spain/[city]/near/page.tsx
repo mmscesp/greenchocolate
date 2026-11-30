@@ -85,7 +85,7 @@ export default async function NearIndexPage({ params }: PageProps) {
   };
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: t('nav.home'), path: `/${lang}` },
-    { name: 'Barcelona', path: `/${lang}/spain/barcelona` },
+    { name: 'Barcelona', path: `/${lang}/spain/barcelona/clubs` },
     { name: t('seo.hub.breadcrumb_near'), path },
   ]);
 
@@ -101,7 +101,7 @@ export default async function NearIndexPage({ params }: PageProps) {
               <ol className="flex flex-wrap items-center gap-1.5">
                 <li><Link href={`/${lang}`} className="hover:text-white">{t('nav.home')}</Link></li>
                 <li aria-hidden="true">/</li>
-                <li><Link href={`/${lang}/spain/barcelona`} className="hover:text-white">Barcelona</Link></li>
+                <li><Link href={`/${lang}/spain/barcelona/clubs`} className="hover:text-white">Barcelona</Link></li>
                 <li aria-hidden="true">/</li>
                 <li aria-current="page" className="text-zinc-300">{t('seo.hub.breadcrumb_near')}</li>
               </ol>

@@ -56,7 +56,7 @@ function LogoStack({ logos, more, size = 30 }: { logos: HomeLogo[]; more: number
  * ---------------------------------------------------------------------------------------------- */
 
 /** Rotating stamp: "SCM Verified" set around a seal (a seal, never a score). */
-function VerifiedStamp({ label }: { label: string }) {
+export function VerifiedStamp({ label }: { label: string }) {
   const text = `${label} • ${label} • ${label} • `;
   return (
     <span role="img" aria-label={label} className="relative inline-flex h-[6.5rem] w-[6.5rem] shrink-0 items-center justify-center sm:h-32 sm:w-32">

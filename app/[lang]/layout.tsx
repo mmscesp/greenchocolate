@@ -13,6 +13,7 @@ import LegalDisclaimerModal from '@/components/trust/LegalDisclaimerModal';
 import PendingApplicationProcessor from '@/components/clubs/PendingApplicationProcessor';
 import LanguageUpdater from '@/components/LanguageUpdater';
 import CookieConsentManager from '@/components/consent/CookieConsentManager';
+import type { FooterHubs } from '@/lib/directory/footer-hubs';
 
 export async function generateStaticParams() {
   return i18n.locales.map((lang) => ({ lang }));
@@ -31,7 +32,12 @@ export default async function LocaleLayout({
   if (!i18n.locales.includes(lang as Locale)) {
     notFound();
   }
-  const dictionary = await getDictionary(lang as Locale);
+  // Dynamic import: the hub read is server-only (Prisma); a static import would also load it in
+  // the generateStaticParams worker, which crashes on `server-only`.
+  const [dictionary, footerHubs] = await Promise.all([
+    getDictionary(lang as Locale),
+    import('@/lib/directory/footer-hubs').then(({ getFooterHubs }): Promise<FooterHubs> => getFooterHubs()),
+  ]);
 
   return (
     <LanguageProvider locale={lang as Locale} dictionary={dictionary}>
@@ -47,7 +53,7 @@ export default async function LocaleLayout({
             <main className="flex-1">
               <RouteTransition>{children}</RouteTransition>
             </main>
-            <ConditionalFooter />
+            <ConditionalFooter hubs={footerHubs} />
             <CookieConsentManager />
           </div>
         </MotionProvider>

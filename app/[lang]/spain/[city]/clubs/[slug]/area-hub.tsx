@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { HubPage, type HubChip } from '@/components/directory/HubPage';
 import {
   buildRelatedHubLinks,
@@ -117,7 +118,6 @@ export async function AreaHubView({ lang, city, slug }: { lang: Locale; city: st
   const path = `/${lang}${areaHubPath(config.slug)}`;
   const breadcrumbs = [
     { name: t('nav.home'), href: `/${lang}` },
-    { name: 'Barcelona', href: `/${lang}/spain/barcelona` },
     { name: t('seo.hub.breadcrumb_clubs'), href: `/${lang}/spain/barcelona/clubs` },
     { name: config.name[lang] },
   ];
@@ -161,6 +161,7 @@ export async function AreaHubView({ lang, city, slug }: { lang: Locale; city: st
         aboutText={t('seo.hub.more_area', { in: inPhrase })}
         guide={{ href: `/${lang}${howToJoinGuidePath()}`, label: t('seo.hub.guide_cta') }}
         related={buildRelatedHubLinks(index, lang, t, { area: config.slug })}
+        guides={<RelatedGuides lang={lang} context={{ kind: 'hub', hub: 'area', slug: config.slug }} maxColumns={2} />}
       />
     </>
   );

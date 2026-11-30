@@ -1,3 +1,4 @@
+import { getCityLandingPath } from '@/lib/seo-policy';
 export const LIVE_CITY_SLUG = 'barcelona';
 
 export type TimelineOptionId = 'this_weekend' | 'within_month' | 'few_months' | 'already_here';
@@ -127,7 +128,7 @@ function resolveSteps({
       return [
         step('foundation', `/${language}/editorial/what-are-cannabis-social-clubs-spain`),
         step('safety', `/${language}/editorial/safety-kit-visitors-spain`),
-        step('live_now', `/${language}/spain/barcelona`),
+        step('live_now', `/${language}/spain/barcelona/clubs`),
       ];
     case 'first_trip':
       return [
@@ -150,7 +151,7 @@ function resolveSteps({
       return [
         step('foundation', `/${language}/editorial/what-are-cannabis-social-clubs-spain`),
         step('safety', `/${language}/editorial/safety-kit-visitors-spain`),
-        step('city_watch', `/${language}/spain/${citySlug ?? LIVE_CITY_SLUG}`),
+        step('city_watch', `/${language}${getCityLandingPath(citySlug ?? LIVE_CITY_SLUG)}`),
       ];
   }
 }
@@ -171,7 +172,7 @@ function resolvePrimaryCta({
     case 'fast_track':
       return { kind: 'live_city', href: `/${language}/spain/barcelona/clubs` };
     case 'city_scout':
-      return { kind: 'city_watch', href: `/${language}/spain/${citySlug ?? LIVE_CITY_SLUG}` };
+      return { kind: 'city_watch', href: `/${language}${getCityLandingPath(citySlug ?? LIVE_CITY_SLUG)}` };
   }
 }
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, CalendarCheck, Footprints, IdCard, Landmark, MapPin, ShieldAlert, TrainFront, Trophy } from 'lucide-react';
 import type { DirectoryMapPin } from '@/components/directory/DirectoryMap';
@@ -64,6 +65,8 @@ export interface HubPageProps {
   aboutText: string;
   guide: HubLinkItem;
   related: { landmarks: HubLinkItem[]; areas: HubLinkItem[]; more: HubLinkItem[] };
+  /** Related editorial guides (a <RelatedGuides /> server component), shown after the FAQ. */
+  guides?: ReactNode;
 }
 
 const CHIP_ICONS = { count: Trophy, landmark: Landmark, checked: CalendarCheck } as const;
@@ -104,6 +107,7 @@ export function HubPage({
   aboutText,
   guide,
   related,
+  guides = null,
 }: HubPageProps) {
   // The guide already has its own button under the list.
   const moreLinks = related.more.filter((item) => item.href !== guide.href);
@@ -192,6 +196,8 @@ export function HubPage({
           </section>
 
           <FaqSection title={t('seo.hub.faq_heading')} items={faq} openFirst={false} />
+
+          {guides}
 
           {/* Crawlable context, collapsed */}
           <Disclosure title={t('seo.hub.more_heading')}>

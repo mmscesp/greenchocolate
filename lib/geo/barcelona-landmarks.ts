@@ -88,6 +88,7 @@ export const BARCELONA_LANDMARKS: readonly BarcelonaLandmark[] = [
 export interface NearbyLandmark {
   id: string;
   name: string;
+  point: GeoCoordinate;
   distanceMeters: number;
   walkingMinutes: number;
 }
@@ -97,6 +98,7 @@ export function getNearestBarcelonaLandmarks(origin: GeoCoordinate, locale: Loca
   return nearestByDistance(origin, [...BARCELONA_LANDMARKS], limit).map((landmark) => ({
     id: landmark.id,
     name: landmark.names[locale] ?? landmark.names.en,
+    point: landmark.point,
     distanceMeters: landmark.distanceMeters,
     walkingMinutes: landmark.walkingMinutes,
   }));

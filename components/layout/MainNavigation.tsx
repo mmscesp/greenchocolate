@@ -18,13 +18,14 @@ interface DesktopPrimaryItem {
 }
 
 export const desktopPrimaryItems: DesktopPrimaryItem[] = [
-  {
-    href: '/spain/barcelona',
-    labelKey: 'nav.barcelona',
-  },
+  // The directory is the primary entry; /spain/barcelona 308s to it.
   {
     href: '/spain/barcelona/clubs',
-    labelKey: 'nav.clubs_directory',
+    labelKey: 'nav.clubs',
+  },
+  {
+    href: '/spain/barcelona/best-cannabis-clubs',
+    labelKey: 'nav.best_clubs',
   },
   {
     href: '/editorial',
@@ -47,9 +48,6 @@ export default function MainNavigation({ tone = 'light' }: MainNavigationProps) 
   const withLocale = (path: string) => `/${language}${path}`;
   const isActiveRoute = (path: string) => {
     const localized = withLocale(path);
-    if (path === '/spain/barcelona') {
-      return pathname === localized;
-    }
     return pathname === localized || pathname.startsWith(`${localized}/`);
   };
   const triggerClassName = tone === 'light'

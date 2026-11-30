@@ -12,6 +12,7 @@ import { type Locale } from '@/lib/i18n-config';
 import { getClubImageGallery } from '@/lib/image-fallbacks';
 import { buildClubMediaItems, clubPhotosToMediaItems, getClubPrimaryMediaImage, type ClubImageMediaItem } from '@/lib/club-media';
 import { getClubProfileExtras, getNearbyClubs, type ClubProfileExtras } from '@/lib/directory/directory-data';
+import { withNearbyPhotos } from '@/lib/directory/nearby-photos';
 import { formatRanges, formatWeekDay, getMadridWeekDay, parseOpeningHours, toOpeningHoursSpecification } from '@/lib/directory/opening-hours';
 import { resolveClubTags } from '@/lib/directory/tags';
 import { buildFaqPageJsonLd, formatLanguageName, sanitizeFaq } from '@/lib/directory/scm-score';
@@ -268,8 +269,8 @@ export default async function ClubPage({ params }: ClubPageProps) {
 
   const breadcrumbJsonLd = buildClubBreadcrumbJsonLd([
     { name: t('nav.home'), url: toAbsoluteUrl(`/${lang}`) },
-    { name: clubDetail.cityName, url: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}`) },
-    { name: t('clubs.title'), url: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}/clubs`) },
+    // The city crumb points at the directory (the city landing page redirects there); matches the visible crumbs.
+    { name: clubDetail.cityName, url: toAbsoluteUrl(`/${lang}/spain/${clubDetail.citySlug}/clubs`) },
     { name: club.name, url: clubUrl },
   ]);
 
@@ -385,7 +386,7 @@ async function buildPublicListingDetails({
 
   const mapPoint = clubDetail.mapPoint;
   const [nearby, hubClubs] = await Promise.all([
-    mapPoint ? getNearbyClubs(mapPoint, clubDetail.id, 6) : Promise.resolve([]),
+    mapPoint ? getNearbyClubs(mapPoint, clubDetail.id, 6).then(withNearbyPhotos) : Promise.resolve([]),
     clubDetail.citySlug === HUB_CITY_SLUG ? getCityHubClubs(clubDetail.citySlug) : Promise.resolve([]),
   ]);
   // Internal links: neighbourhood hub(s) + 1-2 nearest landmark hubs that list this club (SEO brief item 6).
@@ -393,45 +394,6 @@ async function buildPublicListingDetails({
   const selfInHubs = hubClubs.find((candidate) => candidate.slug === clubDetail.slug);
   const collisions = selfInHubs ? findNameCollisions(selfInHubs, hubClubs) : [];
   const landmarks = mapPoint && clubDetail.citySlug === 'barcelona' ? getNearestBarcelonaLandmarks(mapPoint, lang, 3) : [];
-
-  const mapPins = mapPoint
-    ? [
-        {
-          id: clubDetail.id,
-          slug: clubDetail.slug,
-          name: clubDetail.name,
-          neighborhood: clubDetail.neighborhood,
-          district: clubDetail.district,
-          cityName: clubDetail.cityName,
-          citySlug: clubDetail.citySlug,
-          images: heroImage ? [heroImage] : [],
-          logoUrl,
-          rank: extras?.scmRank ?? null,
-          score: extras?.scmScore ?? null,
-          googleRating: clubDetail.googleRatingSnapshot,
-          isVerified: clubDetail.isVerified,
-          verificationStatus: clubDetail.verificationStatus,
-          listingTier: clubDetail.listingTier,
-          mapPoint,
-        },
-        ...nearby.map((nearbyClub) => ({
-          id: nearbyClub.id,
-          slug: nearbyClub.slug,
-          name: nearbyClub.name,
-          neighborhood: nearbyClub.neighborhood,
-          cityName: clubDetail.cityName,
-          citySlug: clubDetail.citySlug,
-          images: [],
-          logoUrl: nearbyClub.logoUrl,
-          rank: nearbyClub.scmRank,
-          score: nearbyClub.scmScore,
-          googleRating: nearbyClub.googleRating,
-          isVerified: nearbyClub.isVerified,
-          verificationStatus: nearbyClub.verificationStatus,
-          mapPoint: nearbyClub.mapPoint,
-        })),
-      ]
-    : [];
 
   const score =
     extras?.scmRank && extras.scmScore !== null && extras.scmScore !== undefined
@@ -476,15 +438,17 @@ async function buildPublicListingDetails({
     googleReviewCount: clubDetail.googleReviewCountSnapshot,
     checkedDate: formatCheckedDate(clubDetail.publicDataReviewedAt, lang),
     score,
-    mapPins,
+    point: mapPoint ? { lat: mapPoint.lat, lng: mapPoint.lng } : null,
     nearby,
     landmarks,
     exploreLinks: [
       ...hubLinks.areas.map((area) => ({
+        kind: 'area' as const,
         href: `/${lang}${areaHubPath(area.slug)}`,
         label: t('seo.club.area_link', { in: area.inPhrase[lang] }),
       })),
       ...hubLinks.landmarks.map(({ config }) => ({
+        kind: 'landmark' as const,
         href: `/${lang}${landmarkHubPath(config.slug)}`,
         label: t('seo.club.landmark_link', { near: config.near[lang] }),
       })),

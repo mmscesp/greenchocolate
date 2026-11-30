@@ -1,5 +1,16 @@
 export const LIVE_CITY_SLUG = 'barcelona';
 export const CANONICAL_DIRECTORY_PATH = '/spain/barcelona/clubs';
+/** The live city's old landing page; it permanently redirects to the directory. */
+export const REDIRECTED_CITY_PATH = `/spain/${LIVE_CITY_SLUG}`;
+
+/**
+ * Where links to a city should point. The live city has a directory, so its old `/spain/<city>`
+ * page 308s there; other cities keep their own (coming-soon) page.
+ */
+export function getCityLandingPath(citySlug: string): string {
+  const slug = citySlug.toLowerCase();
+  return slug === LIVE_CITY_SLUG ? CANONICAL_DIRECTORY_PATH : `/spain/${slug}`;
+}
 
 export interface SeoIndexPolicy {
   index: boolean;
@@ -68,7 +79,8 @@ export function shouldIncludeInSitemap(path: string): boolean {
     return false;
   }
 
-  if (normalized === '/clubs') {
+  // Redirect sources never go in the sitemap.
+  if (normalized === '/clubs' || normalized === REDIRECTED_CITY_PATH) {
     return false;
   }
 

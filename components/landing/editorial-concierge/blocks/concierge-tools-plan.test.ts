@@ -32,7 +32,7 @@ describe('resolveConciergePlan', () => {
     expect(plan.variant).toBe('city_decider');
     expect(plan.primaryCta.kind).toBe('email_plan');
     expect(plan.secondaryCta.kind).toBe('safety');
-    expect(plan.steps[2]?.href).toBe('/en/spain/barcelona');
+    expect(plan.steps[2]?.href).toBe('/en/spain/barcelona/clubs');
     expect(plan.steps[0]).toMatchObject({
       previewTitleKey: 'landing.concierge_tools.steps.foundation.title',
       previewBodyKey: 'landing.concierge_tools.steps.foundation.body',

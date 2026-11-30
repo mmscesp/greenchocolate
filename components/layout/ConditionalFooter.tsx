@@ -3,8 +3,9 @@
 import { usePathname } from 'next/navigation';
 import Footer from '@/components/Footer';
 import { isLocale } from '@/lib/i18n-config';
+import type { FooterHubs } from '@/lib/directory/footer-hubs';
 
-export default function ConditionalFooter() {
+export default function ConditionalFooter({ hubs }: { hubs?: FooterHubs }) {
   const pathname = usePathname();
   const segments = (pathname || '/').split('/');
   const firstSegment = segments[1] ?? '';
@@ -22,5 +23,5 @@ export default function ConditionalFooter() {
     return null;
   }
   
-  return <Footer />;
+  return <Footer hubs={hubs} />;
 }

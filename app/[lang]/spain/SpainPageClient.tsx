@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/hooks/useLanguage';
 import { MapPin, Building2, ArrowRight, Globe, ShieldCheck, Star } from '@/lib/icons';
 import { H1, H2, H3, Text, Lead } from '@/components/typography';
+import { getCityLandingPath } from '@/lib/seo-policy';
 
 interface City {
   id: string;
@@ -66,7 +67,7 @@ export default function SpainPageClient({ cities, popularCities, lang }: SpainPa
                   {primaryCity.description || t('spain.city_fallback_description')}
                 </Text>
                 <Button asChild className="h-11 rounded-full bg-brand px-5 font-bold text-bg-base hover:bg-brand-dark">
-                  <Link href={`/${lang}/spain/${primaryCity.slug}`} className="flex items-center gap-2">
+                  <Link href={`/${lang}${getCityLandingPath(primaryCity.slug)}`} className="flex items-center gap-2">
                     {t('spain.explore')} <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
@@ -103,7 +104,7 @@ export default function SpainPageClient({ cities, popularCities, lang }: SpainPa
                 transition={{ duration: 0.5, delay: index * 0.1 }}
               >
                 <Link
-                  href={`/${lang}/spain/${city.slug}`}
+                  href={`/${lang}${getCityLandingPath(city.slug)}`}
                   className="group relative block min-h-[18rem] overflow-hidden border border-white/10 bg-bg-surface/90 p-6 transition duration-300 hover:border-brand/30 hover:bg-[#07171b]"
                 >
                   <div className="mb-8 flex items-center justify-between gap-4 text-xs font-bold uppercase tracking-[0.18em] text-zinc-500">

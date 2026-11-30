@@ -1,8 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, X } from '@/lib/icons';
+import { PhotoLightbox, useLightbox } from '@/components/directory/PhotoLightbox';
 import { cn } from '@/lib/utils';
 
 export interface ClubGalleryPhoto {
@@ -29,41 +28,9 @@ const GRID_MAX = 5;
 
 /** Real-photo gallery: swipeable strip on mobile, mosaic grid on desktop, full-screen lightbox. */
 export function ClubGallery({ photos, startAt = 0, labels, className }: ClubGalleryProps) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  const lastTriggerRef = useRef<HTMLElement | null>(null);
-  const touchStartXRef = useRef(0);
   const gridPhotos = photos.slice(startAt);
   const total = photos.length;
-
-  const open = (index: number, trigger?: HTMLElement | null) => {
-    lastTriggerRef.current = trigger ?? null;
-    setOpenIndex(index);
-  };
-  const close = useCallback(() => {
-    setOpenIndex(null);
-    lastTriggerRef.current?.focus();
-  }, []);
-  const step = useCallback((delta: number) => {
-    setOpenIndex((current) => (current === null ? current : (current + delta + total) % total));
-  }, [total]);
-
-  useEffect(() => {
-    if (openIndex === null) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-      else if (event.key === 'ArrowRight') step(1);
-      else if (event.key === 'ArrowLeft') step(-1);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKey);
-    closeRef.current?.focus();
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [close, openIndex, step]);
+  const { openIndex, open, close, step } = useLightbox(total);
 
   if (gridPhotos.length === 0) return null;
 
@@ -139,65 +106,7 @@ export function ClubGallery({ photos, startAt = 0, labels, className }: ClubGall
       ) : null}
 
       {openIndex !== null ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={labels.counter.replace('{{index}}', String(openIndex + 1)).replace('{{total}}', String(total))}
-          className="fixed inset-0 z-[100] flex flex-col bg-black/95 backdrop-blur-sm"
-          onTouchStart={(event) => {
-            touchStartXRef.current = event.touches[0]?.clientX ?? 0;
-          }}
-          onTouchEnd={(event) => {
-            const delta = (event.changedTouches[0]?.clientX ?? 0) - touchStartXRef.current;
-            if (Math.abs(delta) > 50) step(delta < 0 ? 1 : -1);
-          }}
-        >
-          <div className="flex items-center justify-between px-4 py-3 text-sm text-zinc-300">
-            <span className="tabular-nums">
-              {openIndex + 1} / {total}
-            </span>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={close}
-              aria-label={labels.close}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-          <div className="relative flex-1" onClick={close}>
-            <Image
-              key={photos[openIndex].src}
-              src={photos[openIndex].src}
-              alt={photos[openIndex].alt}
-              fill
-              sizes="100vw"
-              className="object-contain p-2 sm:p-8"
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>
-          {total > 1 ? (
-            <>
-              <button
-                type="button"
-                onClick={() => step(-1)}
-                aria-label={labels.previous}
-                className="absolute left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:inline-flex"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button
-                type="button"
-                onClick={() => step(1)}
-                aria-label={labels.next}
-                className="absolute right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20 sm:inline-flex"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </>
-          ) : null}
-        </div>
+        <PhotoLightbox photos={photos} index={openIndex} labels={labels} onClose={close} onStep={step} />
       ) : null}
     </div>
   );

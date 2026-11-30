@@ -5,6 +5,7 @@ import BarcelonaSprite from '@/components/home/BarcelonaSprite';
 import CountUp from '@/components/home/CountUp';
 import DistrictMap, { type DistrictMapItem } from '@/components/home/DistrictMap';
 import HomeMapPreview from '@/components/home/HomeMapPreview';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { BeforeYouGoSection, LandmarksSection, SectionHeader, TopPicksSection, TrustLine, VibesSection } from '@/components/home/HomeSections';
 import type { HomeLandmark, HomeMapDot, HomePick, HomeTourStop, HomeVibe } from '@/lib/directory/home-view';
 import { toIntlLocale, type DirectoryTranslator } from '@/lib/directory/translate';
@@ -167,6 +168,8 @@ export default function DirectoryHome({
         {/* 6. Before you go + trust line. */}
         <div className="space-y-10">
           <BeforeYouGoSection t={t} hrefs={{ safetyKit: hrefs.safetyKit, guide: hrefs.guide }} />
+          {/* 7. Guides: the four most useful reads. */}
+          <RelatedGuides lang={lang} context={{ kind: 'home' }} variant="home" className="pt-6 sm:pt-10" />
           <TrustLine text={t('home.directory.trust_line')} />
         </div>
       </div>

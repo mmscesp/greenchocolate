@@ -13,6 +13,7 @@ import ExpertByline from '@/components/trust/ExpertByline';
 import TrustBadge from '@/components/trust/TrustBadge';
 import { EligibilityFlow } from '@/components/landing/editorial-concierge/interactive/EligibilityFlow';
 import ArticleContentRenderer from '@/components/article/ArticleContentRenderer';
+import { FindOnMapCta } from '@/components/directory/FindOnMapCta';
 import { ArticleViewTracker } from '@/components/article/ArticleViewTracker';
 import { getArticleCardImage } from '@/lib/image-fallbacks';
 import { getArticleCategoryPath, getLocalizedArticleCategory } from '@/lib/article-taxonomy';
@@ -218,6 +219,14 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                 <ArticleContentRenderer content={article.content} />
               </div>
 
+              <FindOnMapCta
+                className="mt-12"
+                href={`/${language}/spain/barcelona/clubs`}
+                title={t('directory.guides.map_title')}
+                body={t('directory.guides.map_body')}
+                cta={t('directory.guides.map_cta')}
+              />
+
               {/* Tags & Interaction */}
               <div className="mt-20 pt-8 border-t border-white/5 flex flex-wrap items-center justify-between gap-6">
                 <div className="flex flex-wrap gap-2">
@@ -288,9 +297,6 @@ export default function ArticleContent({ article, relatedArticles = [] }: Articl
                     { href: '/safety-kit', label: t('footer.new.start.safety_kit') },
                     { href: '/verification', label: t('footer.new.start.verification_standard') },
                     { href: '/spain/barcelona/clubs', label: 'Barcelona Directory' },
-                    ...(article.citySlug === 'barcelona'
-                      ? [{ href: '/spain/barcelona', label: t('footer.new.start.barcelona_guide') }]
-                      : []),
                   ].map((link) => (
                     <Link
                       key={link.href}

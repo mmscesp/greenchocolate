@@ -7,7 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { getDictionary } from '@/lib/dictionary';
 import type { Locale } from '@/lib/i18n-config';
 import { sanitizePublicLocationText } from '@/lib/public-club-safety';
-import { getCityIndexPolicy } from '@/lib/seo-policy';
+import { getCityIndexPolicy, getCityLandingPath } from '@/lib/seo-policy';
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildItemListJsonLd, buildLocalizedMetadata, buildNoIndexFollowMetadata, isLocale } from '@/lib/seo';
 import { BARCELONA_RANKED_PAGE_PATH, isClubIndexable } from '@/lib/seo/club-indexing';
 import { getRankedClubs } from '@/lib/directory/directory-data';
@@ -114,8 +114,10 @@ export default async function CityClubsPage({ params }: PageProps) {
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: 'Home', path: `/${lang}` },
     { name: 'Spain', path: `/${lang}/spain` },
-    { name: cityDetail.name, path: `/${lang}/spain/${city}` },
-    { name: 'Clubs', path: `/${lang}/spain/${city}/clubs` },
+    // The live city's /spain/<city> page 308s here, so the directory is the city crumb.
+    ...(getCityLandingPath(city) === `/spain/${city}`
+      ? [{ name: cityDetail.name, path: `/${lang}/spain/${city}` }, { name: 'Clubs', path: `/${lang}/spain/${city}/clubs` }]
+      : [{ name: cityDetail.name, path: `/${lang}/spain/${city}/clubs` }]),
   ]);
   const itemListJsonLd = buildItemListJsonLd(
     clubs.filter((club) => isClubIndexable(club)).map((club) => ({
@@ -138,7 +140,7 @@ export default async function CityClubsPage({ params }: PageProps) {
         cityContext={{
           cityName: cityDetail.name,
           citySlug: city,
-          backHref: `/${lang}/spain/${city}`,
+          backHref: `/${lang}${getCityLandingPath(city) === `/spain/${city}` ? `/spain/${city}` : '/spain'}`,
           backLabel: format('city_clubs.back_to_city', { city: cityDetail.name }),
           title: format('city_clubs.title', { city: cityDetail.name }),
           subtitle: format('directory.ui.directory_lead', { city: cityDetail.name }),

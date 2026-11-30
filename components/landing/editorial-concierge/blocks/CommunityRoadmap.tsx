@@ -17,7 +17,7 @@ export function CommunityRoadmap() {
       name: t('landing.community_roadmap.cities.barcelona.name'),
       status: t('landing.community_roadmap.cities.barcelona.status'),
       tagline: t('landing.community_roadmap.cities.barcelona.tagline'),
-      href: `/${language}/spain/barcelona`,
+      href: `/${language}/spain/barcelona/clubs`,
       active: true,
     },
     {

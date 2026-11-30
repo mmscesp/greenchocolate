@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getCategoriesWithCounts, getFeaturedArticles } from '@/app/actions/articles';
 import { JsonLd } from '@/components/JsonLd';
+import { FindOnMapCta } from '@/components/directory/FindOnMapCta';
 import { CommunityRoadmap } from '@/components/landing/editorial-concierge/blocks/CommunityRoadmap';
 import { EditorialFAQ } from '@/components/landing/editorial-concierge/blocks/EditorialFAQ';
 import { Badge } from '@/components/ui/badge';
@@ -334,6 +335,15 @@ export default async function EditorialPage({ params }: EditorialPageProps) {
           </div>
         </section>
       )}
+
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pt-16 sm:px-6 md:pt-24 lg:px-8">
+        <FindOnMapCta
+          href={`/${lang}/spain/barcelona/clubs`}
+          title={t('directory.guides.map_title')}
+          body={t('directory.guides.map_body')}
+          cta={t('directory.guides.map_cta')}
+        />
+      </div>
 
       <section className="py-20 md:py-32 relative z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

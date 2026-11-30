@@ -7,6 +7,7 @@ import type { DirectoryMapPin } from '@/components/directory/DirectoryMap';
 import RankedExplorer from '@/components/directory/RankedExplorer';
 import type { RankedFilterOption, RankedListItem } from '@/components/directory/ranked-types';
 import { FaqSection } from '@/components/directory/FaqSection';
+import RelatedGuides from '@/components/directory/RelatedGuides';
 import { Disclosure, PageHeader, SectionHeading, ds } from '@/components/directory/ui';
 import { getRankedClubs, getRankedCoverImage, type RankedClub } from '@/lib/directory/directory-data';
 import {
@@ -236,7 +237,7 @@ export default async function BestCannabisClubsPage({ params }: PageProps) {
   );
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: t('nav.home'), path: `/${lang}` },
-    { name: 'Barcelona', path: `/${lang}/spain/barcelona` },
+    { name: 'Barcelona', path: `/${lang}/spain/barcelona/clubs` },
     { name: t('directory.ranked.breadcrumb'), path: `/${lang}${BARCELONA_RANKED_PAGE_PATH}` },
   ]);
   const faqJsonLd = buildFaqPageJsonLd(faq);
@@ -252,7 +253,7 @@ export default async function BestCannabisClubsPage({ params }: PageProps) {
         <PageHeader
           breadcrumbs={[
             { name: t('nav.home'), href: `/${lang}` },
-            { name: 'Barcelona', href: `/${lang}/spain/barcelona` },
+            { name: 'Barcelona', href: `/${lang}/spain/barcelona/clubs` },
             { name: t('directory.ranked.breadcrumb') },
           ]}
           title={copy.h1}
@@ -364,6 +365,8 @@ export default async function BestCannabisClubsPage({ params }: PageProps) {
 
             {/* FAQ: collapsed; answers stay in the HTML and match the FAQPage JSON-LD */}
             <FaqSection title={t('directory.ranked.faq_heading')} items={faq} openFirst={false} />
+
+            <RelatedGuides lang={lang} context={{ kind: 'ranked' }} maxColumns={2} />
 
             {hubLinks.landmarks.length > 0 || hubLinks.areas.length > 0 ? (
               <section aria-labelledby="ranked-hubs-heading">

@@ -1,22 +1,9 @@
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { getClubs } from '@/app/actions/clubs';
-import { getCityBySlug } from '@/app/actions/cities';
-import { JsonLd } from '@/components/JsonLd';
+import { permanentRedirect } from 'next/navigation';
 import CityPageClient from './CityPageClient';
-import { getDictionary } from '@/lib/dictionary';
-import type { Locale } from '@/lib/i18n-config';
-import {
-  buildBreadcrumbJsonLd,
-  buildCollectionPageJsonLd,
-  buildItemListJsonLd,
-  buildLocalizedMetadata,
-  buildNoIndexFollowMetadata,
-  isLocale,
-} from '@/lib/seo';
-import { isClubIndexable } from '@/lib/seo/club-indexing';
+import { buildLocalizedMetadata, buildNoIndexFollowMetadata, isLocale } from '@/lib/seo';
+import { LIVE_CITY_SLUG, getCityLandingPath } from '@/lib/seo-policy';
 
-const LIVE_CITY_SLUG = 'barcelona';
 const CITY_LABELS: Record<string, string> = {
   barcelona: 'Barcelona',
   madrid: 'Madrid',
@@ -26,20 +13,29 @@ const CITY_LABELS: Record<string, string> = {
   malaga: 'Malaga',
 };
 
-function translate(dictionary: Record<string, unknown>, key: string): string {
-  const value = dictionary[key];
-  return typeof value === 'string' ? value : key;
+/**
+ * `/[lang]/spain/[city]`.
+ *
+ * The live city (Barcelona) has a full directory at `/[lang]/spain/barcelona/clubs`, which replaced
+ * this landing page: it now answers with a single-hop 308. Its reading list moved into the
+ * directory's "About this directory" disclosure. Cities without a directory keep the noindex
+ * coming-soon page below.
+ */
+function redirectLiveCity(lang: string, city: string): void {
+  if (city.toLowerCase() === LIVE_CITY_SLUG) {
+    permanentRedirect(`/${isLocale(lang) ? lang : 'en'}${getCityLandingPath(city)}`);
+  }
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string; city: string }> }): Promise<Metadata> {
   const { lang, city } = await params;
+  redirectLiveCity(lang, city);
   if (!isLocale(lang)) {
     return {};
   }
   const citySlug = city.toLowerCase();
 
   const cityNames: Record<string, Record<string, string>> = {
-    barcelona: { es: 'Barcelona', en: 'Barcelona', fr: 'Barcelone', de: 'Barcelona' },
     madrid: { es: 'Madrid', en: 'Madrid', fr: 'Madrid', de: 'Madrid' },
     valencia: { es: 'Valencia', en: 'Valencia', fr: 'Valence', de: 'Valencia' },
     sevilla: { es: 'Sevilla', en: 'Seville', fr: 'Séville', de: 'Sevilla' },
@@ -47,25 +43,6 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   };
 
   const cityName = cityNames[citySlug]?.[lang] || cityNames[citySlug]?.en || citySlug;
-
-  if (citySlug === LIVE_CITY_SLUG) {
-    const dictionary = await getDictionary(lang);
-    const t = (key: string) => translate(dictionary, key);
-
-    return buildLocalizedMetadata({
-      lang,
-      path: `/spain/${citySlug}`,
-      title: t('city.barcelona.meta.title'),
-      description: t('city.barcelona.meta.description'),
-      imagePath: '/images/BarcelonaMapBG.webp',
-      keywords: [
-        'cannabis social clubs Barcelona',
-        'Barcelona cannabis guide',
-        'cannabis social club profiles Barcelona',
-        'cannabis social club legal Spain',
-      ],
-    });
-  }
 
   const titles: Record<string, string> = {
     es: `Cannabis Social Clubs en ${cityName} | Directorio Verificado | SocialClubsMaps`,
@@ -83,17 +60,17 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 
   return {
     ...buildLocalizedMetadata({
-    lang,
-    path: `/spain/${citySlug}`,
-    title: titles[lang] || titles.en,
-    description: descriptions[lang] || descriptions.en,
-    keywords: [
-      `cannabis social clubs ${cityName}`,
-      `${cityName} cannabis clubs`,
-      'cannabis Spain',
-      'marijuana clubs',
-      'cannabis directory',
-    ],
+      lang,
+      path: `/spain/${citySlug}`,
+      title: titles[lang] || titles.en,
+      description: descriptions[lang] || descriptions.en,
+      keywords: [
+        `cannabis social clubs ${cityName}`,
+        `${cityName} cannabis clubs`,
+        'cannabis Spain',
+        'marijuana clubs',
+        'cannabis directory',
+      ],
     }),
     ...buildNoIndexFollowMetadata(),
   };
@@ -105,75 +82,8 @@ interface CityPageProps {
 
 export default async function CityPage({ params }: CityPageProps) {
   const { lang, city } = await params;
+  redirectLiveCity(lang, city);
   const citySlug = city.toLowerCase();
-  const locale = isLocale(lang) ? lang : 'en';
 
-  if (citySlug === LIVE_CITY_SLUG) {
-    const [cityDetail, clubs, dictionary] = await Promise.all([
-      getCityBySlug(citySlug),
-      getClubs({ citySlug }),
-      getDictionary(locale as Locale),
-    ]);
-    const t = (key: string) => translate(dictionary, key);
-
-    if (!cityDetail) {
-      notFound();
-    }
-
-    const collectionJsonLd = buildCollectionPageJsonLd({
-      name: t('city.barcelona.jsonld.collection.name'),
-      description: t('city.barcelona.jsonld.collection.description'),
-      path: `/${lang}/spain/barcelona`,
-    });
-    const breadcrumbJsonLd = buildBreadcrumbJsonLd([
-      { name: t('city.barcelona.jsonld.breadcrumb.home'), path: `/${lang}` },
-      { name: t('city.barcelona.jsonld.breadcrumb.spain'), path: `/${lang}/spain` },
-      { name: 'Barcelona', path: `/${lang}/spain/barcelona` },
-    ]);
-    const itemListJsonLd = buildItemListJsonLd([
-      ...clubs.filter((club) => isClubIndexable(club)).slice(0, 8).map((club) => ({
-        name: club.name,
-        path: `/${lang}/clubs/${club.slug}`,
-        description: club.shortDescription || club.description,
-      })),
-      {
-        name: t('city.barcelona.jsonld.guides.name'),
-        path: `/${lang}/editorial/legal`,
-        description: t('city.barcelona.jsonld.guides.description'),
-      },
-      {
-        name: 'SCM Verification Standard',
-        path: `/${lang}/verification`,
-        description: t('city.barcelona.jsonld.verification.description'),
-      },
-    ]);
-
-    return (
-      <>
-        <JsonLd data={collectionJsonLd} />
-        <JsonLd data={breadcrumbJsonLd} />
-        <JsonLd data={itemListJsonLd} />
-        <CityPageClient
-          lang={lang}
-          city={citySlug}
-          cityName={cityDetail.name}
-          country={cityDetail.country}
-          description={cityDetail.description}
-          clubs={clubs}
-        />
-      </>
-    );
-  }
-
-  return (
-    <CityPageClient
-      lang={lang}
-      city={citySlug}
-      cityName={CITY_LABELS[citySlug] || citySlug}
-      country="Spain"
-      description={null}
-      clubs={[]}
-      isComingSoon
-    />
-  );
+  return <CityPageClient lang={lang} cityName={CITY_LABELS[citySlug] || citySlug} country="Spain" />;
 }

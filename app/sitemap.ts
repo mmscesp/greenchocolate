@@ -35,8 +35,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }> = [
     { path: '', changeFrequency: 'daily', priority: 1.0 },
     { path: '/spain', changeFrequency: 'weekly', priority: 0.75 },
-    { path: '/spain/barcelona', changeFrequency: 'weekly', priority: 0.95 },
-    { path: '/spain/barcelona/clubs', changeFrequency: 'weekly', priority: 0.9 },
+    // /spain/barcelona 308s to the directory, so only the directory is listed.
+    { path: '/spain/barcelona/clubs', changeFrequency: 'weekly', priority: 0.95 },
     { path: '/editorial', changeFrequency: 'weekly', priority: 0.85 },
     { path: '/editorial/legal', changeFrequency: 'weekly', priority: 0.85 },
     { path: '/editorial/etiquette', changeFrequency: 'weekly', priority: 0.75 },
@@ -109,10 +109,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const indexableCities = cities.filter((city) => city.slug === 'barcelona');
-
-  const cityRoutes: MetadataRoute.Sitemap = indexableCities.flatMap((city) =>
-    toLocalizedEntries(`/spain/${city.slug}`, 'weekly', 0.8)
-  );
 
   const cityGuidesIndexRoutes: MetadataRoute.Sitemap = indexableCities.flatMap((city) =>
     toLocalizedEntries(`/spain/${city.slug}/guides`, 'weekly', 0.65)
@@ -202,7 +198,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const allEntries = [
     ...staticRoutes,
-    ...cityRoutes,
     ...cityGuidesIndexRoutes,
     ...cityClubsIndexRoutes,
     ...rankedPageRoutes,

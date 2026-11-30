@@ -221,11 +221,11 @@ export default function Navbar() {
 
             <div className="flex flex-col gap-4 text-xl font-semibold text-white/90 pt-2 shrink-0">
               {/* Safety Kit is the button at the bottom of the menu; no second link here. */}
-              <Link href={withLocale('/spain/barcelona')} prefetch={false} onClick={closeMobileMenu} className="hover:text-white transition-colors">
-                {t('nav.barcelona')}
+              <Link href={withLocale('/spain/barcelona/clubs')} prefetch={false} onClick={closeMobileMenu} className="text-white hover:text-brand transition-colors">
+                {t('nav.clubs')}
               </Link>
-              <Link href={withLocale('/spain/barcelona/clubs')} prefetch={false} onClick={closeMobileMenu} className="hover:text-white transition-colors">
-                {t('nav.clubs_directory')}
+              <Link href={withLocale('/spain/barcelona/best-cannabis-clubs')} prefetch={false} onClick={closeMobileMenu} className="hover:text-white transition-colors">
+                {t('nav.best_clubs')}
               </Link>
               <Link href={withLocale('/editorial')} prefetch={false} onClick={closeMobileMenu} className="hover:text-white transition-colors">
                 {t('nav.guides')}

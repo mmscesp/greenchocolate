@@ -1,7 +1,8 @@
-import type { DirectoryMapPin } from '@/components/directory/DirectoryMap';
+import type { GeoCoordinate } from '@/lib/club-map';
 import type { getClubBySlug } from '@/app/actions/clubs';
 import type { ClubImageMediaItem, ClubMediaItem, ClubVideoMediaItem } from '@/lib/club-media';
-import { getClubProfileExtras, getNearbyClubs, type NearbyClub, type NearestMetro } from '@/lib/directory/directory-data';
+import { getClubProfileExtras, getNearbyClubs, type NearestMetro } from '@/lib/directory/directory-data';
+import { withNearbyPhotos, type NearbyClubCard } from '@/lib/directory/nearby-photos';
 import { getCityHubClubs } from '@/lib/directory/hub-data';
 import { HUB_CITY_SLUG, areaHubPath, buildHubIndex, getClubHubLinks, howToJoinGuidePath, landmarkHubPath } from '@/lib/directory/hubs';
 import { formatRanges, formatWeekDay, getMadridWeekDay, parseOpeningHours, type OpeningDay, type WeekDay } from '@/lib/directory/opening-hours';
@@ -50,10 +51,10 @@ export interface VerifiedProfileDetails {
   whatsappUrl: string | null;
   /** Member-only details, only set when the viewer has FULL access (approved membership). */
   memberDetails: { address: string | null; phone: string | null; email: string | null } | null;
-  mapPins: DirectoryMapPin[];
-  nearby: NearbyClub[];
+  point: GeoCoordinate | null;
+  nearby: NearbyClubCard[];
   landmarks: NearbyLandmark[];
-  exploreLinks: Array<{ href: string; label: string }>;
+  exploreLinks: Array<{ kind: 'area' | 'landmark'; href: string; label: string }>;
   guideHref: string | null;
 }
 
@@ -138,52 +139,13 @@ export async function buildVerifiedProfileDetails({
 
   const mapPoint = clubDetail.mapPoint;
   const [nearby, hubClubs] = await Promise.all([
-    mapPoint ? getNearbyClubs(mapPoint, clubDetail.id, 6) : Promise.resolve([]),
+    mapPoint ? getNearbyClubs(mapPoint, clubDetail.id, 6).then(withNearbyPhotos) : Promise.resolve([]),
     clubDetail.citySlug === HUB_CITY_SLUG ? getCityHubClubs(clubDetail.citySlug) : Promise.resolve([]),
   ]);
   const hubLinks = getClubHubLinks(clubDetail.slug, hubClubs, buildHubIndex(hubClubs));
   const landmarks = mapPoint && clubDetail.citySlug === 'barcelona' ? getNearestBarcelonaLandmarks(mapPoint, lang, 3) : [];
   const rank = override?.rank ?? extras?.scmRank ?? null;
   const logoUrl = extras?.logoUrl ?? clubDetail.logoUrl ?? null;
-
-  const mapPins: DirectoryMapPin[] = mapPoint
-    ? [
-        {
-          id: clubDetail.id,
-          slug: clubDetail.slug,
-          name,
-          neighborhood: clubDetail.neighborhood,
-          district: clubDetail.district,
-          cityName: clubDetail.cityName,
-          citySlug: clubDetail.citySlug,
-          images: photos[0] ? [photos[0].src] : [],
-          logoUrl,
-          rank,
-          score: null,
-          googleRating: null,
-          isVerified: true,
-          verificationStatus: clubDetail.verificationStatus,
-          listingTier: clubDetail.listingTier,
-          mapPoint,
-        },
-        ...nearby.map((nearbyClub) => ({
-          id: nearbyClub.id,
-          slug: nearbyClub.slug,
-          name: nearbyClub.name,
-          neighborhood: nearbyClub.neighborhood,
-          cityName: clubDetail.cityName,
-          citySlug: clubDetail.citySlug,
-          images: [],
-          logoUrl: nearbyClub.logoUrl,
-          rank: nearbyClub.scmRank,
-          score: nearbyClub.scmScore,
-          googleRating: nearbyClub.googleRating,
-          isVerified: nearbyClub.isVerified,
-          verificationStatus: nearbyClub.verificationStatus,
-          mapPoint: nearbyClub.mapPoint,
-        })),
-      ]
-    : [];
 
   const localized = getLocalizedClubContent(clubDetail.localizedContent, lang) ?? getLocalizedClubContent(clubDetail.localizedContent, 'en');
   const taglineKey = `directory.verified.${clubDetail.slug}.tagline`;
@@ -240,15 +202,17 @@ export async function buildVerifiedProfileDetails({
           email: memberContact.email?.trim() || null,
         }
       : null,
-    mapPins,
+    point: mapPoint ? { lat: mapPoint.lat, lng: mapPoint.lng } : null,
     nearby,
     landmarks,
     exploreLinks: [
       ...hubLinks.areas.map((area) => ({
+        kind: 'area' as const,
         href: `/${lang}${areaHubPath(area.slug)}`,
         label: t('seo.club.area_link', { in: area.inPhrase[lang] }),
       })),
       ...hubLinks.landmarks.map(({ config }) => ({
+        kind: 'landmark' as const,
         href: `/${lang}${landmarkHubPath(config.slug)}`,
         label: t('seo.club.landmark_link', { near: config.near[lang] }),
       })),

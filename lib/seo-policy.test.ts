@@ -4,6 +4,7 @@ import {
   getCityIndexPolicy,
   getRouteIndexPolicy,
   isCanonicalDirectoryPath,
+  getCityLandingPath,
   shouldIncludeInSitemap,
 } from '@/lib/seo-policy';
 
@@ -53,7 +54,13 @@ describe('seo policy', () => {
     expect(shouldIncludeInSitemap('/events/spannabis-bilbao-2026')).toBe(false);
     expect(shouldIncludeInSitemap('/spain/madrid')).toBe(false);
     expect(shouldIncludeInSitemap('/spain/madrid/clubs')).toBe(false);
-    expect(shouldIncludeInSitemap('/spain/barcelona')).toBe(true);
+    expect(shouldIncludeInSitemap('/spain/barcelona')).toBe(false);
     expect(shouldIncludeInSitemap('/spain/barcelona/clubs')).toBe(true);
+  });
+
+  it('points the live city at its directory and other cities at their own page', () => {
+    expect(getCityLandingPath('barcelona')).toBe('/spain/barcelona/clubs');
+    expect(getCityLandingPath('Barcelona')).toBe('/spain/barcelona/clubs');
+    expect(getCityLandingPath('madrid')).toBe('/spain/madrid');
   });
 });
